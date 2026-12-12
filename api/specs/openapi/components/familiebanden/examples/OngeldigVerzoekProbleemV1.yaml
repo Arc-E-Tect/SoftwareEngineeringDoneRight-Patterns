@@ -1,0 +1,7 @@
+summary: The request breaks the contract.
+value:
+  type: https://api.example.com/problems/invalid-request
+  title: Invalid Request
+  status: 400
+  detail: The request does not match the contract.
+  instance: /v1/familiebanden

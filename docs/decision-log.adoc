@@ -695,4 +695,33 @@ This supersedes "Spring Boot: the latest stable 4.1.x": the rule is the latest s
 
 |2026-12-12
 |Feature flags, an adapter per channel, keeping a deprecated version during a migration and per-capability auditability are not built; the pattern document and the README name them as not shown (MFA-SRC-017).
+
+|2026-12-12
+|Both contracts are targets of the shared `api/` library: `micro-frontend-adapter`, the Dutch contract the adapter offers the micro-frontend, and `family-ties`, the English contract of the microservice behind it.
+The reference implementation subscribes to both, so the condition in the test-suite row is met and the project has `testContract`.
+
+|2026-12-12
+|The micro-frontend's contract is Dutch in every name, its paths, parameters, schemas and members, so its paths are not the microservice's: `/v1/familiebanden/...` for `/v1/familyties/...`.
+Values pass unchanged, such as the kind of a relationship.
+
+|2026-12-12
+|The micro-frontend receives every error the microservice answers as Problem Details, with one problem type per status, each a shared fragment in `components/common/`; the adapter takes the status from the microservice's HTTP status, not from its body.
+Not Found, Conflict, Bad Gateway and Gateway Timeout are new shared problem types.
+
+|2026-12-12
+|The micro-frontend's contract leaves out the microservice's health endpoint, which the source's contract declared, and the `Location` header the microservice answers to an added person, which names a microservice path that no operation reads.
+
+|2026-12-12
+|The micro-frontend's contract declares the `id` the microservice returns on persons and relationships, which the source's contract left out although its transformer passed it on.
+
+|2026-12-12
+|The two contracts declare an outer and an inner domain: `https://api.example.com` for the adapter, as the API gateway exposes it, and `https://familyties.example.local` for the microservice, which only its adapter calls, each with its local address as an internal server.
+
+|2026-12-12
+|The `family-ties` contract describes the microservice as the source repository implements it at commit `67e0d7c`, not as the source's `ms-api.yaml` describes it, as the two differ.
+Identifiers are UUIDs, not 64-bit integers; an added relationship is answered with the identifiers of its two persons and its type in upper case; and errors come in two bodies, the exception handler's `timestamp`, `message` and `path` for invalid requests, missing resources and conflicts, and Spring Boot's default body for every other error.
+The micro-frontend's contract follows: its identifiers are UUIDs, its added relationship carries the two persons' identifiers, and it declares no `422`, which the microservice never answers.
+
+|2026-12-12
+|Both contracts declare `409 Conflict` for adding a person or a relationship that already exists, or a relationship that breaks one of the microservice's limits, as the microservice answers it.
 |===

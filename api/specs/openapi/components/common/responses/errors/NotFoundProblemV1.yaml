@@ -1,0 +1,31 @@
+title: Not Found Problem
+description: The resource the request names does not exist.
+allOf:
+  - $ref: ./ProblemDetailsV1.yaml
+  - type: object
+    required:
+      - type
+      - title
+      - status
+      - detail
+    properties:
+      type:
+        type: string
+        const: https://api.example.com/problems/not-found
+        examples:
+          - https://api.example.com/problems/not-found
+      title:
+        type: string
+        const: Not Found
+        examples:
+          - Not Found
+      status:
+        type: integer
+        const: 404
+        examples:
+          - 404
+      detail:
+        type: string
+        minLength: 1
+        examples:
+          - 'No persons found with lastName Smith'

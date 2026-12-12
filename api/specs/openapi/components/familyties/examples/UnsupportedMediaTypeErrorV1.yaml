@@ -1,0 +1,7 @@
+summary: The Content-Type is not JSON.
+value:
+  timestamp: '2026-12-13T10:15:30Z'
+  status: 415
+  error: Unsupported Media Type
+  message: "Content-Type 'text/plain' is not supported."
+  path: /v1/familyties

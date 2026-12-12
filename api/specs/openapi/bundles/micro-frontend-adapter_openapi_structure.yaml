@@ -1,0 +1,17 @@
+openapi: 3.1.1
+info:
+  $ref: '../shared/micro-frontend-adapter/info.yaml'
+servers:
+  $ref: '../shared/micro-frontend-adapter/servers.yaml'
+tags:
+  - $ref: '../tags/familiebanden/PersonenV1.yaml'
+  - $ref: '../tags/familiebanden/RelatiesV1.yaml'
+paths:
+  /v1/familiebanden:
+    $ref: '../paths/familiebanden/FamiliebandenV1.yaml'
+  /v1/familiebanden/achternamen/{achternaam}:
+    $ref: '../paths/familiebanden/AchternamenV1.yaml'
+  /v1/familiebanden/relaties:
+    $ref: '../paths/familiebanden/RelatiesV1.yaml'
+  /v1/familiebanden/relaties/{soort}/achternamen/{achternaam}:
+    $ref: '../paths/familiebanden/RelatiesPerSoortV1.yaml'

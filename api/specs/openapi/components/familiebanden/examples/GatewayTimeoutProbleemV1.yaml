@@ -1,0 +1,7 @@
+summary: The microservice did not answer in time.
+value:
+  type: https://api.example.com/problems/gateway-timeout
+  title: Gateway Timeout
+  status: 504
+  detail: The service behind this API did not answer in time.
+  instance: /v1/familiebanden/achternamen/Smit

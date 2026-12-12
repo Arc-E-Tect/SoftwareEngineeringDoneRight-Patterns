@@ -1,0 +1,54 @@
+get:
+  security: []
+  tags:
+    - Relationships
+  operationId: findRelations
+  summary: Find the persons related to a last name by a kind of relationship.
+  description: >-
+    The persons related, in either direction, to any person with this last name.
+  parameters:
+    - $ref: '../../components/familyties/parameters/TypePathParameterV1.yaml'
+    - $ref: '../../components/familyties/parameters/LastNamePathParameterV1.yaml'
+  responses:
+    '200':
+      description: The related persons.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../../components/familyties/schemas/PersonV1.yaml'
+          examples:
+            PersonsV1:
+              $ref: '../../components/familyties/examples/PersonsV1.yaml'
+    '400':
+      description: The request fails validation, which the exception handler answers, or the service cannot read it at all, which Spring Boot answers with its default body.
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '../../components/familyties/schemas/ErrorResponseV1.yaml'
+              - $ref: '../../components/familyties/schemas/DefaultErrorV1.yaml'
+          examples:
+            InvalidRequestErrorV1:
+              $ref: '../../components/familyties/examples/InvalidRequestErrorV1.yaml'
+            MalformedRequestErrorV1:
+              $ref: '../../components/familyties/examples/MalformedRequestErrorV1.yaml'
+    '404':
+      description: No person has this last name, which the exception handler answers, or none is related this way, which the service answers without a body.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/ErrorResponseV1.yaml'
+          examples:
+            LastNameNotFoundErrorV1:
+              $ref: '../../components/familyties/examples/LastNameNotFoundErrorV1.yaml'
+    '500':
+      description: The service failed; among other causes, the relationship type is one it does not know.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/DefaultErrorV1.yaml'
+          examples:
+            InternalServerErrorV1:
+              $ref: '../../components/familyties/examples/InternalServerErrorV1.yaml'

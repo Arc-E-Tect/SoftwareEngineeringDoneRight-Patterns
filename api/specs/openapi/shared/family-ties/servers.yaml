@@ -1,0 +1,5 @@
+- url: https://familyties.example.local
+  description: The microservice in the inner domain, where only its adapter calls it. The host is an example; the microservice is not part of this repository.
+- url: http://localhost:8081
+  description: The microservice, running locally beside the adapter.
+  x-internal: true

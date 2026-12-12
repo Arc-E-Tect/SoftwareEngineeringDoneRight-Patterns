@@ -1,0 +1,8 @@
+name: achternaam
+in: path
+required: true
+description: The last name of the persons.
+schema:
+  type: string
+  pattern: "^[a-zA-Z0-9\\s'-]+$"
+example: Smit

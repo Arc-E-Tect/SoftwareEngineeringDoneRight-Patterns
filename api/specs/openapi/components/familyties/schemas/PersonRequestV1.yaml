@@ -1,0 +1,25 @@
+title: Person Request
+description: A person to add to the family tree.
+type: object
+required:
+  - firstName
+  - lastName
+properties:
+  firstName:
+    title: First Name
+    description: The person's first name.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Jan
+  lastName:
+    title: Last Name
+    description: The person's last name.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Smit

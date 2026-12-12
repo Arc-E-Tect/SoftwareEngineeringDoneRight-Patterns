@@ -1,0 +1,7 @@
+summary: The relationship type is unknown.
+value:
+  timestamp: '2026-12-13T10:15:30Z'
+  status: 500
+  error: Internal Server Error
+  message: "No enum constant RelationshipType.FRIEND"
+  path: /v1/familyties/relationships

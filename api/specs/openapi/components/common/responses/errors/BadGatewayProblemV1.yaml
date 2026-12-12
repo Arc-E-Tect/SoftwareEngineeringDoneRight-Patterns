@@ -1,0 +1,31 @@
+title: Bad Gateway Problem
+description: The server, acting as a gateway, could not reach the service behind it, or received an answer it cannot translate.
+allOf:
+  - $ref: ./ProblemDetailsV1.yaml
+  - type: object
+    required:
+      - type
+      - title
+      - status
+      - detail
+    properties:
+      type:
+        type: string
+        const: https://api.example.com/problems/bad-gateway
+        examples:
+          - https://api.example.com/problems/bad-gateway
+      title:
+        type: string
+        const: Bad Gateway
+        examples:
+          - Bad Gateway
+      status:
+        type: integer
+        const: 502
+        examples:
+          - 502
+      detail:
+        type: string
+        minLength: 1
+        examples:
+          - 'The service behind this API could not be reached.'

@@ -1,0 +1,5 @@
+summary: Jan Smit is already in the family tree.
+value:
+  timestamp: '2026-12-13T10:15:30Z'
+  message: 'Person already exists: Jan Smit'
+  path: /v1/familyties

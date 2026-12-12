@@ -1,0 +1,17 @@
+openapi: 3.1.1
+info:
+  $ref: '../shared/family-ties/info.yaml'
+servers:
+  $ref: '../shared/family-ties/servers.yaml'
+tags:
+  - $ref: '../tags/familyties/PersonsV1.yaml'
+  - $ref: '../tags/familyties/RelationshipsV1.yaml'
+paths:
+  /v1/familyties:
+    $ref: '../paths/familyties/FamilyTiesV1.yaml'
+  /v1/familyties/lastnames/{lastName}:
+    $ref: '../paths/familyties/LastNamesV1.yaml'
+  /v1/familyties/relationships:
+    $ref: '../paths/familyties/RelationshipsV1.yaml'
+  /v1/familyties/relationships/{type}/lastnames/{lastName}:
+    $ref: '../paths/familyties/RelationshipsByTypeV1.yaml'

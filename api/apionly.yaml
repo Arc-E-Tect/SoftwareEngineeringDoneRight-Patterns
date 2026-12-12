@@ -61,3 +61,15 @@ targets:
       bundle: bundles/domain-validation-api_openapi_structure.yaml
     asyncapi:
       bundle: bundles/domain-validation-api_asyncapi_structure.yaml
+
+  # The Micro-Frontend Adapter pattern: the family-ties micro-frontend's Dutch
+  # contract, as its adapter offers it.
+  micro-frontend-adapter:
+    openapi:
+      bundle: bundles/micro-frontend-adapter_openapi_structure.yaml
+
+  # The family-ties microservice's English contract, behind the
+  # micro-frontend-adapter target: what the adapter translates to and from.
+  family-ties:
+    openapi:
+      bundle: bundles/family-ties_openapi_structure.yaml

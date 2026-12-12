@@ -1,0 +1,16 @@
+title: Family Ties API
+version: '0.0.0'
+contact:
+  name: Arc-E-Tect
+  url: https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns
+license:
+  name: MIT
+  url: https://opensource.org/licenses/MIT
+description: |
+  The contract of the family-ties microservice, behind the family-ties micro-frontend's Micro-Frontend Adapter.
+
+  It describes the service as it is implemented in the source repository, sedr-micro-frontend-adapter-framework, at commit 67e0d7c.
+  Errors come in two bodies: the service's exception handler answers with `timestamp`, `message` and `path`, and every error it does not handle is answered by Spring Boot with its default body.
+
+  The adapter offers the micro-frontend the Dutch `micro-frontend-adapter` target of this library and translates it to and from this contract.
+  It deliberately declares no security: the reference implementation must not be used as-is in production.

@@ -1,0 +1,31 @@
+title: Gateway Timeout Problem
+description: The server, acting as a gateway, did not receive an answer in time from the service behind it.
+allOf:
+  - $ref: ./ProblemDetailsV1.yaml
+  - type: object
+    required:
+      - type
+      - title
+      - status
+      - detail
+    properties:
+      type:
+        type: string
+        const: https://api.example.com/problems/gateway-timeout
+        examples:
+          - https://api.example.com/problems/gateway-timeout
+      title:
+        type: string
+        const: Gateway Timeout
+        examples:
+          - Gateway Timeout
+      status:
+        type: integer
+        const: 504
+        examples:
+          - 504
+      detail:
+        type: string
+        minLength: 1
+        examples:
+          - 'The service behind this API did not answer in time.'

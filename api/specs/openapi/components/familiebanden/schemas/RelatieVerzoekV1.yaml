@@ -1,0 +1,54 @@
+title: Relatie Verzoek
+description: A relationship to add between two persons in the family tree.
+type: object
+required:
+  - vanVoornaam
+  - vanAchternaam
+  - naarVoornaam
+  - naarAchternaam
+  - soort
+properties:
+  vanVoornaam:
+    title: Van Voornaam
+    description: The first name of the person the relationship starts from.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Jan
+  vanAchternaam:
+    title: Van Achternaam
+    description: The last name of the person the relationship starts from.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Smit
+  naarVoornaam:
+    title: Naar Voornaam
+    description: The first name of the person the relationship leads to.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Marie
+  naarAchternaam:
+    title: Naar Achternaam
+    description: The last name of the person the relationship leads to.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Smit
+  soort:
+    title: Soort
+    description: The kind of relationship, a value the adapter passes on unchanged.
+    type: string
+    pattern: "^[a-z]+$"
+    examples:
+      - parent
+additionalProperties: false

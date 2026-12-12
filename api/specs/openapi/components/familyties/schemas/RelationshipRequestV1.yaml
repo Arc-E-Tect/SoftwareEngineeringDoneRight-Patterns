@@ -1,0 +1,53 @@
+title: Relationship Request
+description: A relationship to add between two persons in the family tree.
+type: object
+required:
+  - fromFirstName
+  - fromLastName
+  - toFirstName
+  - toLastName
+  - type
+properties:
+  fromFirstName:
+    title: From First Name
+    description: The first name of the person the relationship starts from.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Jan
+  fromLastName:
+    title: From Last Name
+    description: The last name of the person the relationship starts from.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Smit
+  toFirstName:
+    title: To First Name
+    description: The first name of the person the relationship leads to.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Marie
+  toLastName:
+    title: To Last Name
+    description: The last name of the person the relationship leads to.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Smit
+  type:
+    title: Type
+    description: The kind of relationship, in lower case; a name the service does not know fails with 500.
+    type: string
+    pattern: "^[a-z]+$"
+    examples:
+      - parent

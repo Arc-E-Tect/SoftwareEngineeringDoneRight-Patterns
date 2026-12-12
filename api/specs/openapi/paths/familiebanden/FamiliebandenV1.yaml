@@ -1,0 +1,90 @@
+post:
+  security: []
+  tags:
+    - Personen
+  operationId: voegPersoonToe
+  summary: Add a person to the family tree.
+  description: >-
+    The adapter forwards the person to the microservice as `POST /v1/familyties`, with its members translated to English, and translates the person the microservice added back to Dutch.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/familiebanden/schemas/PersoonVerzoekV1.yaml'
+        examples:
+          PersoonVerzoekV1:
+            $ref: '../../components/familiebanden/examples/PersoonVerzoekV1.yaml'
+  responses:
+    '201':
+      description: The person was added.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familiebanden/schemas/PersoonV1.yaml'
+          examples:
+            PersoonV1:
+              $ref: '../../components/familiebanden/examples/PersoonV1.yaml'
+    '400':
+      description: The request breaks the contract.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/InvalidRequestProblemV1.yaml'
+          examples:
+            OngeldigVerzoekProbleemV1:
+              $ref: '../../components/familiebanden/examples/OngeldigVerzoekProbleemV1.yaml'
+    '406':
+      description: The request's `Accept` header admits neither `application/json` nor `application/problem+json`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/NotAcceptableProblemV1.yaml'
+          examples:
+            NietAcceptabelProbleemV1:
+              $ref: '../../components/familiebanden/examples/NietAcceptabelProbleemV1.yaml'
+    '409':
+      description: A person with this name is already in the family tree.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/ConflictProblemV1.yaml'
+          examples:
+            ConflictProbleemV1:
+              $ref: '../../components/familiebanden/examples/ConflictProbleemV1.yaml'
+    '415':
+      description: The request body is not `application/json`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/UnsupportedMediaTypeProblemV1.yaml'
+          examples:
+            NietOndersteundMediatypeProbleemV1:
+              $ref: '../../components/familiebanden/examples/NietOndersteundMediatypeProbleemV1.yaml'
+    '500':
+      description: The microservice failed unexpectedly.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/InternalServerProblemV1.yaml'
+          examples:
+            InterneFoutProbleemV1:
+              $ref: '../../components/familiebanden/examples/InterneFoutProbleemV1.yaml'
+    '502':
+      description: The microservice could not be reached, or answered something the adapter cannot translate.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/BadGatewayProblemV1.yaml'
+          examples:
+            SlechteGatewayProbleemV1:
+              $ref: '../../components/familiebanden/examples/SlechteGatewayProbleemV1.yaml'
+    '504':
+      description: The microservice did not answer in time.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/GatewayTimeoutProblemV1.yaml'
+          examples:
+            GatewayTimeoutProbleemV1:
+              $ref: '../../components/familiebanden/examples/GatewayTimeoutProbleemV1.yaml'

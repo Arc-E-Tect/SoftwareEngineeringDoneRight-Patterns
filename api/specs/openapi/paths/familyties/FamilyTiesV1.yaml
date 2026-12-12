@@ -1,0 +1,73 @@
+post:
+  security: []
+  tags:
+    - Persons
+  operationId: addPerson
+  summary: Add a person to the family tree.
+  description: >-
+    A person is identified by first and last name: a second person with the same names is a conflict.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/familyties/schemas/PersonRequestV1.yaml'
+        examples:
+          PersonRequestV1:
+            $ref: '../../components/familyties/examples/PersonRequestV1.yaml'
+  responses:
+    '201':
+      description: The person was added.
+      headers:
+        Location:
+          description: The path of the persons with the added person's last name.
+          schema:
+            type: string
+          example: /v1/familyties/Smit
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/PersonV1.yaml'
+          examples:
+            PersonV1:
+              $ref: '../../components/familyties/examples/PersonV1.yaml'
+    '400':
+      description: The request fails validation, which the exception handler answers, or the service cannot read it at all, which Spring Boot answers with its default body.
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '../../components/familyties/schemas/ErrorResponseV1.yaml'
+              - $ref: '../../components/familyties/schemas/DefaultErrorV1.yaml'
+          examples:
+            InvalidRequestErrorV1:
+              $ref: '../../components/familyties/examples/InvalidRequestErrorV1.yaml'
+            MalformedRequestErrorV1:
+              $ref: '../../components/familyties/examples/MalformedRequestErrorV1.yaml'
+    '409':
+      description: A person with these names already exists.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/ErrorResponseV1.yaml'
+          examples:
+            PersonConflictErrorV1:
+              $ref: '../../components/familyties/examples/PersonConflictErrorV1.yaml'
+    '415':
+      description: The request body is not `application/json`.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/DefaultErrorV1.yaml'
+          examples:
+            UnsupportedMediaTypeErrorV1:
+              $ref: '../../components/familyties/examples/UnsupportedMediaTypeErrorV1.yaml'
+    '500':
+      description: The service failed; among other causes, the relationship type is one it does not know.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/DefaultErrorV1.yaml'
+          examples:
+            InternalServerErrorV1:
+              $ref: '../../components/familyties/examples/InternalServerErrorV1.yaml'

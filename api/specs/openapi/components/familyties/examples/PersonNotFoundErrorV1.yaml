@@ -1,0 +1,5 @@
+summary: One of the persons does not exist.
+value:
+  timestamp: '2026-12-13T10:15:30Z'
+  message: 'Person not found: Jan Smit'
+  path: /v1/familyties/relationships

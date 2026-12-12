@@ -1,0 +1,5 @@
+summary: The request fails validation.
+value:
+  timestamp: '2026-12-13T10:15:30Z'
+  message: 'Validation failed'
+  path: /v1/familyties

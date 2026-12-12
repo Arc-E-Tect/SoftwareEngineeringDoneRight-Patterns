@@ -1,0 +1,76 @@
+post:
+  security: []
+  tags:
+    - Relationships
+  operationId: addRelationship
+  summary: Add a relationship between two persons.
+  description: >-
+    Both persons must exist; a person has at most two parents, four grandparents and one spouse.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/familyties/schemas/RelationshipRequestV1.yaml'
+        examples:
+          RelationshipRequestV1:
+            $ref: '../../components/familyties/examples/RelationshipRequestV1.yaml'
+  responses:
+    '201':
+      description: The relationship was added.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/RelationshipV1.yaml'
+          examples:
+            RelationshipV1:
+              $ref: '../../components/familyties/examples/RelationshipV1.yaml'
+    '400':
+      description: The request fails validation, which the exception handler answers, or the service cannot read it at all, which Spring Boot answers with its default body.
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '../../components/familyties/schemas/ErrorResponseV1.yaml'
+              - $ref: '../../components/familyties/schemas/DefaultErrorV1.yaml'
+          examples:
+            InvalidRequestErrorV1:
+              $ref: '../../components/familyties/examples/InvalidRequestErrorV1.yaml'
+            MalformedRequestErrorV1:
+              $ref: '../../components/familyties/examples/MalformedRequestErrorV1.yaml'
+    '404':
+      description: One of the persons does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/ErrorResponseV1.yaml'
+          examples:
+            PersonNotFoundErrorV1:
+              $ref: '../../components/familyties/examples/PersonNotFoundErrorV1.yaml'
+    '409':
+      description: The relationship already exists, or would give a person more than two parents, more than four grandparents, or a second spouse.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/ErrorResponseV1.yaml'
+          examples:
+            RelationshipConflictErrorV1:
+              $ref: '../../components/familyties/examples/RelationshipConflictErrorV1.yaml'
+    '415':
+      description: The request body is not `application/json`.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/DefaultErrorV1.yaml'
+          examples:
+            UnsupportedMediaTypeErrorV1:
+              $ref: '../../components/familyties/examples/UnsupportedMediaTypeErrorV1.yaml'
+    '500':
+      description: The service failed; among other causes, the relationship type is one it does not know.
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/familyties/schemas/DefaultErrorV1.yaml'
+          examples:
+            InternalServerErrorV1:
+              $ref: '../../components/familyties/examples/InternalServerErrorV1.yaml'

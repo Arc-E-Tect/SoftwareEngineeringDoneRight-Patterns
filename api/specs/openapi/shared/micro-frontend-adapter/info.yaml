@@ -1,0 +1,16 @@
+title: Familiebanden API
+version: '0.0.0'
+contact:
+  name: Arc-E-Tect
+  url: https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns
+license:
+  name: MIT
+  url: https://opensource.org/licenses/MIT
+description: |
+  The contract of the family-ties micro-frontend, as its Micro-Frontend Adapter offers it.
+
+  The micro-frontend speaks Dutch: every path, parameter, schema and member name in this contract is Dutch, while values pass unchanged.
+  The adapter translates this contract to and from the family-ties microservice's English contract, the `family-ties` target of this library.
+
+  This is the contract of the reference implementation of the Micro-Frontend Adapter pattern.
+  It deliberately declares no security: the reference implementation must not be used as-is in production.

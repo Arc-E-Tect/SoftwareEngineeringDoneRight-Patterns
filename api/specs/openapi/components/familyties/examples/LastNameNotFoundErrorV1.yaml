@@ -1,0 +1,5 @@
+summary: No person has this last name.
+value:
+  timestamp: '2026-12-13T10:15:30Z'
+  message: 'No persons with last name: Smit'
+  path: /v1/familyties/relationships/parent/lastnames/Smit

@@ -1,0 +1,8 @@
+name: type
+in: path
+required: true
+description: The kind of relationship, in lower case; a name the service does not know fails with 500.
+schema:
+  type: string
+  pattern: "^[a-z]+$"
+example: parent

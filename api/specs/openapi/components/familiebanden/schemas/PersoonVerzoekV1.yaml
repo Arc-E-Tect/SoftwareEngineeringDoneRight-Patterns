@@ -1,0 +1,26 @@
+title: Persoon Verzoek
+description: A person to add to the family tree.
+type: object
+required:
+  - voornaam
+  - achternaam
+properties:
+  voornaam:
+    title: Voornaam
+    description: The person's first name.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Jan
+  achternaam:
+    title: Achternaam
+    description: The person's last name.
+    type: string
+    pattern: "^[a-zA-Z0-9\\s'-]+$"
+    minLength: 1
+    maxLength: 100
+    examples:
+      - Smit
+additionalProperties: false
