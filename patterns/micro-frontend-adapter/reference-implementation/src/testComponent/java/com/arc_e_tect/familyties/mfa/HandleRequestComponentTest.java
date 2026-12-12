@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
 
 import com.arc_e_tect.familyties.mfa.adapter.outbound.microservice.MicroserviceRestClient;
+import com.arc_e_tect.familyties.mfa.adapter.outbound.translation.FamilyTiesContractValidator;
 import com.arc_e_tect.familyties.mfa.application.domain.model.FamilyTiesRoutes;
 import com.arc_e_tect.familyties.mfa.application.domain.service.HandleRequestService;
 import com.arc_e_tect.familyties.mfa.application.port.inbound.HandleRequestUseCase;
@@ -34,10 +35,12 @@ import com.arc_e_tect.familyties.mfa.configuration.MicroserviceProperties;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.http.Fault;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /**
- * Handling a request as one component: the domain service with the family-ties routes and the
- * microservice's REST client, with the RestClient the configuration builds for it, against a microservice
- * in WireMock.
+ * Handling a request as one component: the domain service with the family-ties routes, the family-ties
+ * contract validator and the microservice's REST client, with the RestClient the configuration builds for it,
+ * against a microservice in WireMock.
  */
 @DisplayName("Handling a request, against a microservice in WireMock")
 class HandleRequestComponentTest {
@@ -45,6 +48,7 @@ class HandleRequestComponentTest {
     private static final String PERSONS = "/v1/familiebanden/achternamen/Smit";
     private static final List<String> JSON = List.of("application/json");
     private static final String PERSON = "{\"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
+    private static final String PERSOON = "{\"voornaam\": \"Jan\", \"achternaam\": \"Smit\"}";
     private static final String NOT_FOUND = "{\"timestamp\": \"2026-12-13T10:15:30Z\", \"message\": \"No persons with last name: Smit\", \"path\": \"/v1/familyties/lastnames/Smit\"}";
 
     private final WireMockServer microservice = new WireMockServer(options().dynamicPort());
@@ -56,12 +60,17 @@ class HandleRequestComponentTest {
         useCase = new HandleRequestService(
                 new MicroserviceRestClient(new FamilyTiesMfaConfiguration().restClient(
                         RestClient.builder(), new MicroserviceProperties(URI.create(microservice.baseUrl())))),
-                FamilyTiesRoutes.ROUTES);
+                FamilyTiesRoutes.ROUTES,
+                List.of(new FamilyTiesContractValidator(JsonMapper.builder().build())));
     }
 
     @AfterEach
     void stopTheMicroservice() {
         microservice.stop();
+    }
+
+    private HandleRequestResult addAPerson(String body) {
+        return useCase.handle(new HandleRequestCommand("POST", "/v1/familiebanden", Optional.empty(), Map.of("Content-Type", JSON, "Accept", JSON), body));
     }
 
     private HandleRequestResult findTheSmiths() {
@@ -99,12 +108,10 @@ class HandleRequestComponentTest {
     @Test
     @DisplayName("sends the request's body")
     void sendsTheBody() {
-        microservice.stubFor(post(urlEqualTo("/v1/familyties")).withRequestBody(equalTo(PERSON))
+        microservice.stubFor(post(urlEqualTo("/v1/familyties")).withRequestBody(equalTo(PERSOON))
                 .willReturn(aResponse().withStatus(201).withHeader("Content-Type", "application/json").withBody(PERSON)));
 
-        assertEquals(new HandleRequestResult.Answered(201, Map.of("Content-Type", JSON), PERSON),
-                useCase.handle(new HandleRequestCommand("POST", "/v1/familiebanden", Optional.empty(),
-                        Map.of("Content-Type", JSON, "Accept", JSON), PERSON)));
+        assertEquals(new HandleRequestResult.Answered(201, Map.of("Content-Type", JSON), PERSON), addAPerson(PERSOON));
     }
 
     @Test
@@ -146,5 +153,34 @@ class HandleRequestComponentTest {
         useCase.handle(new HandleRequestCommand("GET", "/v1/familiebanden/onbekend", Optional.empty(), Map.of(), ""));
 
         assertEquals(List.of(), microservice.getAllServeEvents());
+    }
+
+    @Test
+    @DisplayName("answers how a request breaks the contract")
+    void answersInvalid() {
+        assertEquals(new HandleRequestResult.Invalid("The request does not match the contract.",
+                List.of(new HandleRequestResult.Invalid.Error("is not a member the contract declares", "/firstName"))), addAPerson(PERSON));
+    }
+
+    @Test
+    @DisplayName("does not ask the microservice about a request that breaks the contract")
+    void doesNotAskAboutAnInvalidRequest() {
+        useCase.handle(new HandleRequestCommand("GET", PERSONS, Optional.of("grootte=51"), Map.of(), ""));
+
+        assertEquals(List.of(), microservice.getAllServeEvents());
+    }
+
+    @Test
+    @DisplayName("answers that a request whose Accept admits neither JSON nor Problem Details is not acceptable")
+    void answersNotAcceptable() {
+        assertEquals(new HandleRequestResult.NotAcceptable(),
+                useCase.handle(new HandleRequestCommand("GET", PERSONS, Optional.empty(), Map.of("Accept", List.of("text/html")), "")));
+    }
+
+    @Test
+    @DisplayName("answers that a body that is not JSON has an unsupported media type")
+    void answersUnsupportedMediaType() {
+        assertEquals(new HandleRequestResult.UnsupportedMediaType(), useCase.handle(
+                new HandleRequestCommand("POST", "/v1/familiebanden", Optional.empty(), Map.of("Content-Type", List.of("text/plain")), PERSOON)));
     }
 }

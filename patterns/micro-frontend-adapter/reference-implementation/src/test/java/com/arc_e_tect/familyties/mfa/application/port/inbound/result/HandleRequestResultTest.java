@@ -27,4 +27,12 @@ class HandleRequestResultTest {
 
         assertThrows(UnsupportedOperationException.class, () -> notAllowed.allowed().add("PUT"));
     }
+
+    @Test
+    @DisplayName("as an invalid request, cannot take another error")
+    void cannotTakeAnotherError() {
+        HandleRequestResult.Invalid invalid = new HandleRequestResult.Invalid("The request does not match the contract.", new ArrayList<>());
+
+        assertThrows(UnsupportedOperationException.class, () -> invalid.errors().add(new HandleRequestResult.Invalid.Error("must not be null", "/voornaam")));
+    }
 }

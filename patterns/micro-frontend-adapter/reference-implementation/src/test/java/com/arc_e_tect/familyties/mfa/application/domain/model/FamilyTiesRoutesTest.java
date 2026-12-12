@@ -3,6 +3,7 @@ package com.arc_e_tect.familyties.mfa.application.domain.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -16,35 +17,37 @@ class FamilyTiesRoutesTest {
     }
 
     @Test
-    @DisplayName("add a person through POST /v1/familyties")
+    @DisplayName("add a person, voegPersoonToe, through POST /v1/familyties")
     void addAPerson() {
-        assertEquals(new Routing.Routed("/v1/familyties", Optional.empty()), route("POST", "/v1/familiebanden", null));
+        assertEquals(new Routing.Routed("voegPersoonToe", Map.of(), "/v1/familyties", Optional.empty()), route("POST", "/v1/familiebanden", null));
     }
 
     @Test
-    @DisplayName("find persons through GET /v1/familyties/lastnames/{lastName}, with page and size")
+    @DisplayName("find persons, zoekPersonenOpAchternaam, through GET /v1/familyties/lastnames/{lastName}, with page and size")
     void findPersons() {
-        assertEquals(new Routing.Routed("/v1/familyties/lastnames/Smit", Optional.of("page=1&size=5")),
+        assertEquals(new Routing.Routed("zoekPersonenOpAchternaam", Map.of("achternaam", "Smit"), "/v1/familyties/lastnames/Smit", Optional.of("page=1&size=5")),
                 route("GET", "/v1/familiebanden/achternamen/Smit", "pagina=1&grootte=5"));
     }
 
     @Test
-    @DisplayName("delete a person through DELETE /v1/familyties/lastnames/{lastName}, with firstname")
+    @DisplayName("delete a person, verwijderPersoon, through DELETE /v1/familyties/lastnames/{lastName}, with firstname")
     void deleteAPerson() {
-        assertEquals(new Routing.Routed("/v1/familyties/lastnames/Smit", Optional.of("firstname=Jan")),
+        assertEquals(new Routing.Routed("verwijderPersoon", Map.of("achternaam", "Smit"), "/v1/familyties/lastnames/Smit", Optional.of("firstname=Jan")),
                 route("DELETE", "/v1/familiebanden/achternamen/Smit", "voornaam=Jan"));
     }
 
     @Test
-    @DisplayName("add a relationship through POST /v1/familyties/relationships")
+    @DisplayName("add a relationship, voegRelatieToe, through POST /v1/familyties/relationships")
     void addARelationship() {
-        assertEquals(new Routing.Routed("/v1/familyties/relationships", Optional.empty()), route("POST", "/v1/familiebanden/relaties", null));
+        assertEquals(new Routing.Routed("voegRelatieToe", Map.of(), "/v1/familyties/relationships", Optional.empty()),
+                route("POST", "/v1/familiebanden/relaties", null));
     }
 
     @Test
-    @DisplayName("find related persons through GET /v1/familyties/relationships/{type}/lastnames/{lastName}")
+    @DisplayName("find related persons, zoekRelaties, through GET /v1/familyties/relationships/{type}/lastnames/{lastName}")
     void findRelatedPersons() {
-        assertEquals(new Routing.Routed("/v1/familyties/relationships/parent/lastnames/Smit", Optional.empty()),
+        assertEquals(new Routing.Routed("zoekRelaties", Map.of("soort", "parent", "achternaam", "Smit"),
+                        "/v1/familyties/relationships/parent/lastnames/Smit", Optional.empty()),
                 route("GET", "/v1/familiebanden/relaties/parent/achternamen/Smit", null));
     }
 

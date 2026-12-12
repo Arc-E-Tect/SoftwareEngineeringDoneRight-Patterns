@@ -5,6 +5,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.net.URI;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -25,7 +26,7 @@ class FamilyTiesMfaConfigurationTest {
     @Test
     @DisplayName("handles requests with the domain service")
     void handlesRequestsWithTheDomainService() {
-        assertInstanceOf(HandleRequestService.class, configuration.handleRequestUseCase(request -> new MicroserviceAnswer.Unreachable()));
+        assertInstanceOf(HandleRequestService.class, configuration.handleRequestUseCase(request -> new MicroserviceAnswer.Unreachable(), List.of()));
     }
 
     @Nested

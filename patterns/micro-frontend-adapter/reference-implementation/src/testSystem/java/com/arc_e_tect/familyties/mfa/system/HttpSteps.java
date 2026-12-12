@@ -7,6 +7,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -36,7 +38,11 @@ public class HttpSteps {
     }
 
     private HttpRequest.Builder posting(String path, String body) {
-        return request(path).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
+        return posting(path, "application/json", body);
+    }
+
+    private HttpRequest.Builder posting(String path, String mediaType, String body) {
+        return request(path).header("Content-Type", mediaType).POST(HttpRequest.BodyPublishers.ofString(body));
     }
 
     private void send(HttpRequest request) throws IOException, InterruptedException {
@@ -50,7 +56,7 @@ public class HttpSteps {
 
     @When("the micro-frontend asks for the persons called {string}, with the header {string} set to {string}")
     public void theMicroFrontendAsksWithAHeader(String lastName, String name, String value) throws IOException, InterruptedException {
-        send(personsCalled(lastName).header(name, value).build());
+        send(personsCalled(lastName).setHeader(name, value).build());
     }
 
     @When("the micro-frontend sends {word} {string}")
@@ -71,6 +77,16 @@ public class HttpSteps {
                         .formatted(fromFirstName, fromLastName, toFirstName, toLastName, type)).build());
     }
 
+    @When("the micro-frontend posts to {string}:")
+    public void theMicroFrontendPosts(String path, String body) throws IOException, InterruptedException {
+        send(posting(path, body).build());
+    }
+
+    @When("the micro-frontend posts to {string} as {string}:")
+    public void theMicroFrontendPostsAs(String path, String mediaType, String body) throws IOException, InterruptedException {
+        send(posting(path, mediaType, body).build());
+    }
+
     @Then("the answer is {int}")
     public void theAnswerIs(int status) {
         assertEquals(status, response.statusCode(), response.body());
@@ -89,5 +105,10 @@ public class HttpSteps {
     @Then("the answer is the problem {string}")
     public void theAnswerIsTheProblem(String type) {
         assertEquals(type, JsonPath.read(response.body(), "$.type"), response.body());
+    }
+
+    @Then("the answer names the error {string} at {string}")
+    public void theAnswerNamesTheError(String message, String context) {
+        assertEquals(List.of(Map.of("message", message, "context", context)), JsonPath.read(response.body(), "$.errors"), response.body());
     }
 }

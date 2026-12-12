@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -116,6 +117,118 @@ class AdapterProblemsTest {
         @DisplayName("name the methods the path offers, in Allow")
         void allow() {
             assertEquals("GET, DELETE", answer.getHeaders().getFirst("Allow"));
+        }
+    }
+
+    @Nested
+    @DisplayName("for a request that breaks the contract")
+    class InvalidRequest {
+
+        private final ErrorResponseException answer = AdapterProblems.invalidRequest("The request does not match the contract.",
+                List.of(new AdapterProblems.Error("must not be null", "/voornaam")));
+
+        @Test
+        @DisplayName("are of the contract's invalid-request type")
+        void type() {
+            assertEquals(URI.create("https://api.example.com/problems/invalid-request"), answer.getBody().getType());
+        }
+
+        @Test
+        @DisplayName("carry status 400")
+        void status() {
+            assertEquals(400, answer.getBody().getStatus());
+        }
+
+        @Test
+        @DisplayName("say how the request breaks the contract")
+        void detail() {
+            assertEquals("The request does not match the contract.", answer.getBody().getDetail());
+        }
+
+        @Test
+        @DisplayName("name each way in which it breaks the contract, in errors")
+        void errors() {
+            assertEquals(Map.of("errors", List.of(new AdapterProblems.Error("must not be null", "/voornaam"))), answer.getBody().getProperties());
+        }
+
+        @Test
+        @DisplayName("answer with status 400")
+        void answer() {
+            assertEquals(400, answer.getStatusCode().value());
+        }
+    }
+
+    @Nested
+    @DisplayName("for a request that accepts no media type the adapter answers with")
+    class NotAcceptable {
+
+        private final ErrorResponseException answer = AdapterProblems.notAcceptable();
+
+        @Test
+        @DisplayName("are of the contract's not-acceptable type")
+        void type() {
+            assertEquals(URI.create("https://api.example.com/problems/not-acceptable"), answer.getBody().getType());
+        }
+
+        @Test
+        @DisplayName("carry status 406")
+        void status() {
+            assertEquals(406, answer.getBody().getStatus());
+        }
+
+        @Test
+        @DisplayName("name the representations the adapter answers with")
+        void detail() {
+            assertEquals("Acceptable representations: [application/json, application/problem+json].", answer.getBody().getDetail());
+        }
+
+        @Test
+        @DisplayName("answer with status 406")
+        void answer() {
+            assertEquals(406, answer.getStatusCode().value());
+        }
+
+        @Test
+        @DisplayName("name the media types the adapter answers with, in Accept")
+        void accept() {
+            assertEquals("application/json, application/problem+json", answer.getHeaders().getFirst("Accept"));
+        }
+    }
+
+    @Nested
+    @DisplayName("for a request body of a media type the contract does not accept")
+    class UnsupportedMediaType {
+
+        private final ErrorResponseException answer = AdapterProblems.unsupportedMediaType();
+
+        @Test
+        @DisplayName("are of the contract's unsupported-media-type type")
+        void type() {
+            assertEquals(URI.create("https://api.example.com/problems/unsupported-media-type"), answer.getBody().getType());
+        }
+
+        @Test
+        @DisplayName("carry status 415")
+        void status() {
+            assertEquals(415, answer.getBody().getStatus());
+        }
+
+        @Test
+        @DisplayName("say that the body is not JSON")
+        void detail() {
+            assertEquals("The request body is not application/json.", answer.getBody().getDetail());
+        }
+
+        @Test
+        @DisplayName("answer with status 415")
+        void answer() {
+            assertEquals(415, answer.getStatusCode().value());
+        }
+
+        @Test
+        @DisplayName("name the media type the contract accepts, in Accept")
+        void accept() {
+            assertEquals("application/json", answer.getHeaders().getFirst("Accept"));
         }
     }
 }

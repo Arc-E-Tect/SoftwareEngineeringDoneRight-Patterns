@@ -137,4 +137,30 @@ class MicroFrontendControllerTest {
 
         assertEquals("POST", refusal(() -> controller.handle(request(), null)).getHeaders().getFirst("Allow"));
     }
+
+    @Test
+    @DisplayName("answers with the invalid-request problem, naming each way in which the request breaks the contract, when it does")
+    void whenInvalid() {
+        MicroFrontendController controller = answering(new HandleRequestResult.Invalid("The request does not match the contract.",
+                List.of(new HandleRequestResult.Invalid.Error("must not be null", "/voornaam"))));
+
+        assertEquals(AdapterProblems.invalidRequest("The request does not match the contract.", List.of(new AdapterProblems.Error("must not be null", "/voornaam")))
+                .getBody(), refusal(() -> controller.handle(request(), null)).getBody());
+    }
+
+    @Test
+    @DisplayName("answers with the not-acceptable problem when the request accepts no media type the adapter answers with")
+    void whenNotAcceptable() {
+        MicroFrontendController controller = answering(new HandleRequestResult.NotAcceptable());
+
+        assertEquals(AdapterProblems.notAcceptable().getBody(), refusal(() -> controller.handle(request(), null)).getBody());
+    }
+
+    @Test
+    @DisplayName("answers with the unsupported-media-type problem when the request body is not JSON")
+    void whenUnsupportedMediaType() {
+        MicroFrontendController controller = answering(new HandleRequestResult.UnsupportedMediaType());
+
+        assertEquals(AdapterProblems.unsupportedMediaType().getBody(), refusal(() -> controller.handle(request(), null)).getBody());
+    }
 }

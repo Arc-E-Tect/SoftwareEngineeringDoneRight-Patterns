@@ -13,14 +13,16 @@ import org.junit.jupiter.api.Test;
 class PathTemplateRoutingStrategyTest {
 
     private final PathTemplateRoutingStrategy strategy = new PathTemplateRoutingStrategy(List.of(
-            new Route("GET", "/v1/familiebanden/achternamen/{achternaam}", "/v1/familyties/lastnames/{achternaam}", Map.of("pagina", "page")),
-            new Route("DELETE", "/v1/familiebanden/achternamen/{achternaam}", "/v1/familyties/lastnames/{achternaam}", Map.of("voornaam", "firstname")),
-            new Route("POST", "/v1/familiebanden", "/v1/familyties", Map.of())));
+            new Route("zoekPersonenOpAchternaam", "GET", "/v1/familiebanden/achternamen/{achternaam}", "/v1/familyties/lastnames/{achternaam}",
+                    Map.of("pagina", "page")),
+            new Route("verwijderPersoon", "DELETE", "/v1/familiebanden/achternamen/{achternaam}", "/v1/familyties/lastnames/{achternaam}",
+                    Map.of("voornaam", "firstname")),
+            new Route("voegPersoonToe", "POST", "/v1/familiebanden", "/v1/familyties", Map.of())));
 
     @Test
-    @DisplayName("routes a request to the target of the route for its method and path, with the route's query")
+    @DisplayName("routes a request to the operation of the route for its method and path, with the path's values, the target and the route's query")
     void routesARequest() {
-        assertEquals(new Routing.Routed("/v1/familyties/lastnames/Smit", Optional.of("firstname=Jan")),
+        assertEquals(new Routing.Routed("verwijderPersoon", Map.of("achternaam", "Smit"), "/v1/familyties/lastnames/Smit", Optional.of("firstname=Jan")),
                 strategy.route("DELETE", "/v1/familiebanden/achternamen/Smit", Optional.of("voornaam=Jan&pagina=0")));
     }
 

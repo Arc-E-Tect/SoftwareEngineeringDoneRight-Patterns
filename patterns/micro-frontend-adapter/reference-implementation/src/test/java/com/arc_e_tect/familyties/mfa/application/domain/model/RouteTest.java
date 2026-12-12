@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("A route")
 class RouteTest {
 
-    private final Route route = new Route("GET", "/v1/familiebanden/relaties/{soort}/achternamen/{achternaam}",
+    private final Route route = new Route("zoekRelaties", "GET", "/v1/familiebanden/relaties/{soort}/achternamen/{achternaam}",
             "/v1/familyties/relationships/{soort}/lastnames/{achternaam}", Map.of("pagina", "page", "grootte", "size"));
 
     @Nested
@@ -21,48 +21,55 @@ class RouteTest {
     class ForAPath {
 
         @Test
-        @DisplayName("that matches its template, gives its target with the path's values")
-        void givesItsTarget() {
-            assertEquals(Optional.of("/v1/familyties/relationships/parent/lastnames/Smit"),
-                    route.pathFor("/v1/familiebanden/relaties/parent/achternamen/Smit"));
+        @DisplayName("that matches its template, gives the path's values by name")
+        void givesTheValues() {
+            assertEquals(Optional.of(Map.of("soort", "parent", "achternaam", "Smit")),
+                    route.valuesFor("/v1/familiebanden/relaties/parent/achternamen/Smit"));
         }
 
         @Test
         @DisplayName("keeps an encoded value as it is")
         void keepsAnEncodedValue() {
-            assertEquals(Optional.of("/v1/familyties/relationships/parent/lastnames/van%20Dijk"),
-                    route.pathFor("/v1/familiebanden/relaties/parent/achternamen/van%20Dijk"));
+            assertEquals(Optional.of(Map.of("soort", "parent", "achternaam", "van%20Dijk")),
+                    route.valuesFor("/v1/familiebanden/relaties/parent/achternamen/van%20Dijk"));
         }
 
         @Test
-        @DisplayName("with another literal segment, gives no target")
+        @DisplayName("with another literal segment, gives no values")
         void anotherLiteral() {
-            assertEquals(Optional.empty(), route.pathFor("/v1/familiebanden/relaties/parent/voornamen/Smit"));
+            assertEquals(Optional.empty(), route.valuesFor("/v1/familiebanden/relaties/parent/voornamen/Smit"));
         }
 
         @Test
-        @DisplayName("with fewer segments, gives no target")
+        @DisplayName("with fewer segments, gives no values")
         void fewerSegments() {
-            assertEquals(Optional.empty(), route.pathFor("/v1/familiebanden/relaties/parent"));
+            assertEquals(Optional.empty(), route.valuesFor("/v1/familiebanden/relaties/parent"));
         }
 
         @Test
-        @DisplayName("with more segments, gives no target")
+        @DisplayName("with more segments, gives no values")
         void moreSegments() {
-            assertEquals(Optional.empty(), route.pathFor("/v1/familiebanden/relaties/parent/achternamen/Smit/extra"));
+            assertEquals(Optional.empty(), route.valuesFor("/v1/familiebanden/relaties/parent/achternamen/Smit/extra"));
         }
 
         @Test
-        @DisplayName("with a trailing slash, gives no target")
+        @DisplayName("with a trailing slash, gives no values")
         void trailingSlash() {
-            assertEquals(Optional.empty(), route.pathFor("/v1/familiebanden/relaties/parent/achternamen/Smit/"));
+            assertEquals(Optional.empty(), route.valuesFor("/v1/familiebanden/relaties/parent/achternamen/Smit/"));
         }
 
         @Test
-        @DisplayName("with an empty value, gives no target")
+        @DisplayName("with an empty value, gives no values")
         void emptyValue() {
-            assertEquals(Optional.empty(), route.pathFor("/v1/familiebanden/relaties//achternamen/Smit"));
+            assertEquals(Optional.empty(), route.valuesFor("/v1/familiebanden/relaties//achternamen/Smit"));
         }
+    }
+
+    @Test
+    @DisplayName("gives its target with the values")
+    void givesItsTarget() {
+        assertEquals("/v1/familyties/relationships/parent/lastnames/van%20Dijk",
+                route.pathWith(Map.of("soort", "parent", "achternaam", "van%20Dijk")));
     }
 
     @Nested
@@ -109,18 +116,19 @@ class RouteTest {
     @Test
     @DisplayName("takes a segment with only an opening brace literally")
     void anOpeningBraceAlone() {
-        assertEquals(Optional.empty(), new Route("GET", "/v1/{familiebanden", "/v1/familyties", Map.of()).pathFor("/v1/smit"));
+        assertEquals(Optional.empty(), new Route("voegPersoonToe", "GET", "/v1/{familiebanden", "/v1/familyties", Map.of()).valuesFor("/v1/smit"));
     }
 
     @Test
     @DisplayName("takes a segment with only a closing brace literally")
     void aClosingBraceAlone() {
-        assertEquals(Optional.empty(), new Route("GET", "/v1/familiebanden}", "/v1/familyties", Map.of()).pathFor("/v1/smit"));
+        assertEquals(Optional.empty(), new Route("voegPersoonToe", "GET", "/v1/familiebanden}", "/v1/familyties", Map.of()).valuesFor("/v1/smit"));
     }
 
     @Test
     @DisplayName("refuses a target with a value its template does not have")
     void refusesAnUnknownValue() {
-        assertThrows(IllegalArgumentException.class, () -> new Route("GET", "/v1/familiebanden", "/v1/familyties/{achternaam}", Map.of()));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Route("voegPersoonToe", "GET", "/v1/familiebanden", "/v1/familyties/{achternaam}", Map.of()));
     }
 }
