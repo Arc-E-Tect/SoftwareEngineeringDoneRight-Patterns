@@ -41,6 +41,11 @@ testing {
                 implementation springBootBom
                 // For the one static call a unit test cannot avoid otherwise: SpringApplication.run.
                 implementation libs.mockito.core.sedr
+                // A request for the controller to answer, and a server for the HTTP client to call,
+                // without a Spring context.
+                implementation libs.spring.test.sedr
+                // The matchers MockRestServiceServer's expectations are written with.
+                implementation libs.hamcrest.sedr
             }
         }
 
@@ -50,6 +55,9 @@ testing {
             useJUnitJupiter(libs.versions.junit.sedr.get())
             dependencies {
                 implementation project()
+                implementation springBootBom
+                implementation libs.spring.boot.starter.restclient.sedr
+                implementation libs.wiremock.standalone.sedr
             }
             targets.configureEach {
                 testTask.configure {
@@ -64,6 +72,10 @@ testing {
             useJUnitJupiter(libs.versions.junit.sedr.get())
             dependencies {
                 implementation project()
+                implementation springBootBom
+                implementation libs.spring.boot.starter.test.sedr
+                implementation.bundle(libs.bundles.cucumber.sedr)
+                implementation libs.wiremock.standalone.sedr
             }
             targets.configureEach {
                 testTask.configure {
@@ -147,9 +159,6 @@ pitest {
     testSourceSets = [sourceSets.test]
     mutators = ['STRONGER']
     mutationThreshold = 100
-    // Off only until the first class with a mutation: the main class's one call discards its result,
-    // which no STRONGER mutator changes.
-    failWhenNoMutations = false
     outputFormats = ['HTML', 'XML']
     timestampedReports = false
 }

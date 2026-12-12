@@ -1,3 +1,7 @@
+[bundles]
+
+cucumber-sedr = ["cucumber-java-sedr", "cucumber-spring-sedr", "cucumber-junit-platform-engine-sedr", "junit-platform-suite-sedr"]
+
 [versions]
 
 junit-sedr = "6.1.3"
@@ -7,6 +11,8 @@ pitest-plugin-sedr = "1.19.0"
 architecture-validator-sedr = "5.0.2"
 hexagonal-spring-rules-sedr = "2.0.1"
 spring-boot-sedr = "4.2.0"
+cucumber-sedr = "8.1.0"
+wiremock-sedr = "3.13.2"
 
 [libraries]
 
@@ -15,6 +21,17 @@ hexagonal-spring-rules-sedr = { module = "com.arc-e-tect.architecture-validator:
 # Managed by the Spring Boot BOM: no version.
 spring-boot-starter-webmvc-sedr = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 mockito-core-sedr = { module = "org.mockito:mockito-core" }
+spring-boot-starter-restclient-sedr = { module = "org.springframework.boot:spring-boot-starter-restclient" }
+spring-boot-starter-test-sedr = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-test-sedr = { module = "org.springframework:spring-test" }
+hamcrest-sedr = { module = "org.hamcrest:hamcrest" }
+junit-platform-suite-sedr = { module = "org.junit.platform:junit-platform-suite" }
+
+wiremock-standalone-sedr = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock-sedr" }
+
+cucumber-java-sedr = { module = "io.cucumber:cucumber-java", version.ref = "cucumber-sedr" }
+cucumber-spring-sedr = { module = "io.cucumber:cucumber-spring", version.ref = "cucumber-sedr" }
+cucumber-junit-platform-engine-sedr = { module = "io.cucumber:cucumber-junit-platform-engine", version.ref = "cucumber-sedr" }
 
 [plugins]
 

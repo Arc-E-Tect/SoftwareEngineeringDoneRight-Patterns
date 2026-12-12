@@ -1,0 +1,132 @@
+package com.arc_e_tect.familyties.mfa;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.client.RestClient;
+
+import com.arc_e_tect.familyties.mfa.adapter.outbound.microservice.MicroserviceRestClient;
+import com.arc_e_tect.familyties.mfa.application.domain.service.HandleRequestService;
+import com.arc_e_tect.familyties.mfa.application.port.inbound.HandleRequestUseCase;
+import com.arc_e_tect.familyties.mfa.application.port.inbound.command.HandleRequestCommand;
+import com.arc_e_tect.familyties.mfa.application.port.inbound.result.HandleRequestResult;
+import com.arc_e_tect.familyties.mfa.configuration.FamilyTiesMfaConfiguration;
+import com.arc_e_tect.familyties.mfa.configuration.MicroserviceProperties;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.http.Fault;
+
+/**
+ * Handling a request as one component: the domain service and the microservice's REST client, with the
+ * RestClient the configuration builds for it, against a microservice in WireMock.
+ */
+@DisplayName("Handling a request, against a microservice in WireMock")
+class HandleRequestComponentTest {
+
+    private static final String PERSONS = "/v1/familiebanden/achternamen/Smit";
+    private static final List<String> JSON = List.of("application/json");
+    private static final String PERSON = "{\"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
+    private static final String NOT_FOUND = "{\"timestamp\": \"2026-12-13T10:15:30Z\", \"message\": \"No persons with last name: Smit\", \"path\": \"" + PERSONS + "\"}";
+
+    private final WireMockServer microservice = new WireMockServer(options().dynamicPort());
+    private HandleRequestUseCase useCase;
+
+    @BeforeEach
+    void startTheMicroservice() {
+        microservice.start();
+        useCase = new HandleRequestService(
+                new MicroserviceRestClient(new FamilyTiesMfaConfiguration().restClient(
+                        RestClient.builder(), new MicroserviceProperties(URI.create(microservice.baseUrl())))));
+    }
+
+    @AfterEach
+    void stopTheMicroservice() {
+        microservice.stop();
+    }
+
+    private HandleRequestResult findTheSmiths() {
+        return useCase.handle(new HandleRequestCommand("GET", PERSONS, Optional.of("pagina=0"),
+                Map.of("Accept", JSON, "X-Session-Id", List.of("4b7e")), ""));
+    }
+
+    @Test
+    @DisplayName("answers with what the microservice answers to a request with a query")
+    void answersToAQuery() {
+        microservice.stubFor(get(urlEqualTo(PERSONS + "?pagina=0"))
+                .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody("[" + PERSON + "]")));
+
+        assertEquals(new HandleRequestResult.Answered(200, Map.of("Content-Type", JSON), "[" + PERSON + "]"), findTheSmiths());
+    }
+
+    @Test
+    @DisplayName("answers with the microservice's error status and body")
+    void answersWithAnError() {
+        microservice.stubFor(any(anyUrl())
+                .willReturn(aResponse().withStatus(404).withHeader("Content-Type", "application/json").withBody(NOT_FOUND)));
+
+        assertEquals(new HandleRequestResult.Answered(404, Map.of("Content-Type", JSON), NOT_FOUND), findTheSmiths());
+    }
+
+    @Test
+    @DisplayName("forwards an encoded path as the micro-frontend sent it")
+    void forwardsAnEncodedPath() {
+        microservice.stubFor(get(urlEqualTo("/v1/familiebanden/achternamen/van%20Dijk")).willReturn(aResponse().withStatus(200).withBody("[]")));
+
+        assertEquals(new HandleRequestResult.Answered(200, Map.of(), "[]"),
+                useCase.handle(new HandleRequestCommand("GET", "/v1/familiebanden/achternamen/van%20Dijk", Optional.empty(), Map.of(), "")));
+    }
+
+    @Test
+    @DisplayName("sends the request's body")
+    void sendsTheBody() {
+        microservice.stubFor(post(urlEqualTo("/v1/familiebanden")).withRequestBody(equalTo(PERSON))
+                .willReturn(aResponse().withStatus(201).withHeader("Content-Type", "application/json").withBody(PERSON)));
+
+        assertEquals(new HandleRequestResult.Answered(201, Map.of("Content-Type", JSON), PERSON),
+                useCase.handle(new HandleRequestCommand("POST", "/v1/familiebanden", Optional.empty(),
+                        Map.of("Content-Type", JSON, "Accept", JSON), PERSON)));
+    }
+
+    @Test
+    @DisplayName("does not tell the microservice a header the contract does not declare")
+    void keepsARequestHeaderFromTheMicroservice() {
+        microservice.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200).withBody("[]")));
+        findTheSmiths();
+
+        assertFalse(microservice.findAll(anyRequestedFor(anyUrl())).getFirst().containsHeader("X-Session-Id"));
+    }
+
+    @Test
+    @DisplayName("does not answer with a header the contract does not declare")
+    void keepsAResponseHeaderFromTheMicroFrontend() {
+        microservice.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withHeader("X-Trace-Id", "a1b2").withBody("[]")));
+
+        assertEquals(Map.of("Content-Type", JSON), ((HandleRequestResult.Answered) findTheSmiths()).headers());
+    }
+
+    @Test
+    @DisplayName("answers that the microservice is unreachable when its connection fails")
+    void answersUnreachable() {
+        microservice.stubFor(any(anyUrl()).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
+
+        assertEquals(new HandleRequestResult.Unreachable(), findTheSmiths());
+    }
+}
