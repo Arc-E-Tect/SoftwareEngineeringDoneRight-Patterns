@@ -4,9 +4,9 @@ import java.util.Objects;
 
 /**
  * Every way a request forwarded to the microservice can end: the microservice answered, whatever its
- * status, or it could not be reached.
+ * status, it did not answer in time, or it could not be reached.
  */
-public sealed interface MicroserviceAnswer permits MicroserviceAnswer.Answered, MicroserviceAnswer.Unreachable {
+public sealed interface MicroserviceAnswer permits MicroserviceAnswer.Answered, MicroserviceAnswer.TimedOut, MicroserviceAnswer.Unreachable {
 
     /** The microservice answered: an error status is an answer too. */
     record Answered(ProxiedResponse response) implements MicroserviceAnswer {
@@ -16,7 +16,11 @@ public sealed interface MicroserviceAnswer permits MicroserviceAnswer.Answered, 
         }
     }
 
-    /** The microservice could not be reached, or did not answer HTTP. */
+    /** The microservice was reached, but did not answer in time. */
+    record TimedOut() implements MicroserviceAnswer {
+    }
+
+    /** The microservice could not be reached, not even within the time to connect in, or did not answer HTTP. */
     record Unreachable() implements MicroserviceAnswer {
     }
 }

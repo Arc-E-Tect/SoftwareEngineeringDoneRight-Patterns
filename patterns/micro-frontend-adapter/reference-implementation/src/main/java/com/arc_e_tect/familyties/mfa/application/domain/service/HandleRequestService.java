@@ -84,6 +84,7 @@ public class HandleRequestService implements HandleRequestUseCase {
             case MicroserviceAnswer.Answered(var response) -> translator.response(operation, response.body())
                     .<HandleRequestResult>map(body -> new HandleRequestResult.Answered(response.status(), HeaderAllowList.RESPONSE.keep(response.headers()), body))
                     .orElseGet(HandleRequestResult.Untranslatable::new);
+            case MicroserviceAnswer.TimedOut() -> new HandleRequestResult.TimedOut();
             case MicroserviceAnswer.Unreachable() -> new HandleRequestResult.Unreachable();
         };
     }

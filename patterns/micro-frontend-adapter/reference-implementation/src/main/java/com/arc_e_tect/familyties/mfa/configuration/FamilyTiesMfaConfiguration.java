@@ -1,9 +1,11 @@
 package com.arc_e_tect.familyties.mfa.configuration;
 
+import java.net.http.HttpClient;
 import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.DefaultUriBuilderFactory;
 
@@ -30,12 +32,21 @@ public class FamilyTiesMfaConfiguration {
 
     /**
      * The {@code RestClient} of the microservice: the builder Spring Boot configures, at the configured
-     * base URL, and without encoding, because the paths it is given are encoded already.
+     * base URL, and without encoding, because the paths it is given are encoded already. It calls with
+     * the JDK's HTTP client, which gives up connecting after the configured time to connect in, and
+     * waiting for the answer after the time to answer in, which counts from the start of the request.
      */
     @Bean
     public RestClient restClient(RestClient.Builder builder, MicroserviceProperties properties) {
         DefaultUriBuilderFactory uris = new DefaultUriBuilderFactory(properties.baseUrl().toString());
         uris.setEncodingMode(DefaultUriBuilderFactory.EncodingMode.NONE);
-        return builder.uriBuilderFactory(uris).build();
+        JdkClientHttpRequestFactory requests = new JdkClientHttpRequestFactory(httpClient(properties));
+        requests.setReadTimeout(properties.timeout());
+        return builder.uriBuilderFactory(uris).requestFactory(requests).build();
+    }
+
+    /** The JDK's HTTP client, which gives up connecting after the configured time to connect in. */
+    static HttpClient httpClient(MicroserviceProperties properties) {
+        return HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build();
     }
 }

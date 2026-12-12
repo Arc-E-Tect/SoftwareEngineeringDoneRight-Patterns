@@ -11,7 +11,7 @@ import org.springframework.web.ErrorResponseException;
 /**
  * The problems the adapter answers with itself, as RFC 9457 Problem Details with the type, title and
  * status the contract fixes for each; the title is the status's reason phrase, which Spring fills in.
- * Spring renders them as {@code application/problem+json}.
+ * Spring renders them as {@code application/problem+json}, and {@link AdapterProblemHandler} has them not stored.
  */
 public final class AdapterProblems {
 
@@ -24,6 +24,7 @@ public final class AdapterProblems {
     private static final URI CONFLICT = URI.create("https://api.example.com/problems/conflict");
     private static final URI INTERNAL_SERVER_ERROR = URI.create("https://api.example.com/problems/internal-server-error");
     private static final URI ABOUT_BLANK = URI.create("about:blank");
+    private static final URI GATEWAY_TIMEOUT = URI.create("https://api.example.com/problems/gateway-timeout");
 
     /** The contract's problem type for each status of the microservice's errors it declares one for. */
     private static final Map<Integer, URI> FAILURES = Map.of(400, INVALID_REQUEST, 404, NOT_FOUND, 409, CONFLICT,
@@ -35,6 +36,16 @@ public final class AdapterProblems {
     /** The microservice could not be reached. */
     public static ErrorResponseException badGateway() {
         return answer(502, BAD_GATEWAY, "The service behind this API could not be reached.");
+    }
+
+    /** The microservice did not answer in time. */
+    public static ErrorResponseException gatewayTimeout() {
+        return answer(504, GATEWAY_TIMEOUT, "The service behind this API did not answer in time.");
+    }
+
+    /** Something failed unexpectedly; the problem says nothing of what. */
+    public static ErrorResponseException internalServerError() {
+        return answer(500, INTERNAL_SERVER_ERROR, "An unexpected error occurred while processing the request.");
     }
 
     /** The microservice answered what cannot be translated into the micro-frontend's contract. */

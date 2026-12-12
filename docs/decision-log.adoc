@@ -783,4 +783,13 @@ A status the contract declares no type for keeps its status, with the generic `a
 |2026-12-13
 |Every problem the adapter answers carries `Cache-Control: no-store`, as in Domain Validation: some error statuses, such as `404` and `405`, may be cached by default, and a cached `404` would hide a person added since, while the bodies can name persons.
 The micro-frontend's contract declares the header on every problem response; the target stays at version 0.0.1, as it has not been on `main` yet, and its entry in `apionly.lock` was deleted to re-lock it deliberately.
+
+|2026-12-13
+|The adapter's own settings bound the wait for the microservice: `connect-timeout`, 1 second by default, and `timeout`, 5 seconds by default, the whole wait for the answer, connecting included, both beside `base-url`.
+They are two settings because the JDK HTTP client's response timeout counts from the start of the request, so one limit for both would race, and a microservice that never accepts the connection would be answered `502` one time and `504` the next; the settings refuse a `connect-timeout` that is not shorter than `timeout`.
+A connection not made in time is a microservice that cannot be reached, `502`; an answer that does not come in time is `504`, with the gateway-timeout problem.
+
+|2026-12-13
+|What fails unexpectedly is answered `500` with the internal-server-error problem, which says nothing of what failed, and is logged once, as Domain Validation does.
+`AdapterProblemHandler` does this and has every problem not stored; it takes the place of the handler Spring Boot registers for Problem Details, so `spring.mvc.problemdetails.enabled` is no longer set.
 |===

@@ -29,7 +29,7 @@ This project is derived from that repository's payload-shaping example at commit
 [NOTE]
 ====
 The implementation is being built test-first, one slice at a time.
-So far it checks every request against the contract, translates it to the microservice's operation, and translates the microservice's answer back, its errors included; timeouts are still to come.
+It checks every request against the contract, translates it to the microservice's operation, translates the microservice's answer back, its errors included, and answers itself when the microservice does not answer in time; the contract tests are still to come.
 ====
 
 == What it does
@@ -67,8 +67,9 @@ The adapter checks only what the contract says, and leaves every business rule t
 An answer that cannot be translated is answered `502`.
 * An error of the microservice, from `400`, keeps its status and becomes the problem the micro-frontend's contract declares for it: invalid-request for `400`, not-found for `404`, conflict for `409`, unsupported-media-type for `415` and internal-server-error for `500`; any other status has the problem type `about:blank`.
 Below `500` the detail is the microservice's message; from `500` it is a fixed text, so nothing of the microservice's insides reaches the micro-frontend.
-* A microservice that cannot be reached is answered `502`.
-* The adapter's own answers carry the contract's problem types as RFC 9457 Problem Details.
+* A microservice that does not answer in time is answered `504`, and one that cannot be reached `502`: a connection that is not made within the time to connect in counts as one that cannot be reached.
+* Anything that fails unexpectedly is answered `500` with the internal-server-error problem, which says nothing of what failed.
+* The adapter's own answers carry the contract's problem types as RFC 9457 Problem Details, and no problem is stored: each carries `Cache-Control: no-store`.
 
 == Configuration
 
@@ -79,6 +80,14 @@ Below `500` the detail is the microservice's message; from `500` it is a fixed t
 |`familyties.mfa.microservice.base-url`
 |`http://localhost:8081`
 |The base URL of the family-ties microservice, without a trailing slash: the local address its contract declares.
+
+|`familyties.mfa.microservice.connect-timeout`
+|`1s`
+|How long the adapter waits to connect to the microservice; it must be shorter than `timeout`.
+
+|`familyties.mfa.microservice.timeout`
+|`5s`
+|How long the adapter waits for the microservice's answer, connecting included.
 |===
 
 == Build and test

@@ -41,6 +41,7 @@ public class MicroFrontendController {
                     .body(answered.body());
             case HandleRequestResult.Failed failed -> throw AdapterProblems.failed(failed.status(), failed.detail());
             case HandleRequestResult.Untranslatable() -> throw AdapterProblems.untranslatable();
+            case HandleRequestResult.TimedOut() -> throw AdapterProblems.gatewayTimeout();
             case HandleRequestResult.Unreachable() -> throw AdapterProblems.badGateway();
             case HandleRequestResult.NotFound() -> throw AdapterProblems.notFound();
             case HandleRequestResult.MethodNotAllowed(var allowed) -> throw AdapterProblems.methodNotAllowed(request.getMethod(), allowed);

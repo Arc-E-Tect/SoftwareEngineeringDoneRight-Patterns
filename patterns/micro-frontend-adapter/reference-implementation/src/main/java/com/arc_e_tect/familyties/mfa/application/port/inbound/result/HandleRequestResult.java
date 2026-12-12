@@ -8,7 +8,8 @@ import com.arc_e_tect.familyties.mfa.application.domain.model.Headers;
 
 /**
  * Every way {@code HandleRequestUseCase} can end, so that its inbound adapter handles each one: the
- * microservice answered, failed, answered what cannot be translated, or could not be reached; or the contract has no
+ * microservice answered, failed, answered what cannot be translated, did not answer in time, or could not be reached;
+ * or the contract has no
  * operation for the request, or the request breaks the contract, and the microservice is then not asked.
  *
  * <p>The port owns these types, so that no inbound adapter depends on the domain model.
@@ -16,7 +17,7 @@ import com.arc_e_tect.familyties.mfa.application.domain.model.Headers;
 public sealed interface HandleRequestResult permits HandleRequestResult.Answered, HandleRequestResult.Unreachable,
         HandleRequestResult.NotFound, HandleRequestResult.MethodNotAllowed, HandleRequestResult.Invalid,
         HandleRequestResult.NotAcceptable, HandleRequestResult.UnsupportedMediaType, HandleRequestResult.Failed,
-        HandleRequestResult.Untranslatable {
+        HandleRequestResult.Untranslatable, HandleRequestResult.TimedOut {
 
     /** The microservice answered, its body translated, with the headers that may cross the adapter. */
     record Answered(int status, Map<String, List<String>> headers, String body) implements HandleRequestResult {
@@ -37,6 +38,10 @@ public sealed interface HandleRequestResult permits HandleRequestResult.Answered
 
     /** The microservice answered what cannot be translated into the micro-frontend's contract. */
     record Untranslatable() implements HandleRequestResult {
+    }
+
+    /** The microservice did not answer in time. */
+    record TimedOut() implements HandleRequestResult {
     }
 
     /** The microservice could not be reached. */

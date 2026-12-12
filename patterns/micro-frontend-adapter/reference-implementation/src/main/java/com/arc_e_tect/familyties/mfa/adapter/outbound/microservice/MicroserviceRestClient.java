@@ -1,5 +1,7 @@
 package com.arc_e_tect.familyties.mfa.adapter.outbound.microservice;
 
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,8 +24,9 @@ import com.arc_e_tect.familyties.mfa.application.port.outbound.Microservice;
  * with the microservice's base URL.
  *
  * <p>Every status the microservice answers is an answer, not an exception: the client reads the
- * response as it is. Only a microservice that cannot be reached, or does not answer HTTP, makes the
- * request end otherwise.
+ * response as it is. Only a microservice that does not answer in time, that cannot be reached, or that
+ * does not answer HTTP, makes the request end otherwise. A connection that is not made in time is one
+ * that cannot be reached; the JDK's HTTP client tells it apart from an answer that does not come in time.
  */
 @Component
 public class MicroserviceRestClient implements Microservice {
@@ -47,8 +50,10 @@ public class MicroserviceRestClient implements Microservice {
                     response.getStatusCode().value(),
                     headersOf(response.getHeaders()),
                     new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8))));
-        } catch (ResourceAccessException unreachable) {
-            return new MicroserviceAnswer.Unreachable();
+        } catch (ResourceAccessException failed) {
+            return failed.getCause() instanceof HttpTimeoutException && !(failed.getCause() instanceof HttpConnectTimeoutException)
+                    ? new MicroserviceAnswer.TimedOut()
+                    : new MicroserviceAnswer.Unreachable();
         }
     }
 
