@@ -12,6 +12,7 @@ import com.arc_e_tect.familyties.mfa.application.domain.service.HandleRequestSer
 import com.arc_e_tect.familyties.mfa.application.port.inbound.HandleRequestUseCase;
 import com.arc_e_tect.familyties.mfa.application.port.outbound.Microservice;
 import com.arc_e_tect.familyties.mfa.application.port.outbound.RequestValidator;
+import com.arc_e_tect.familyties.mfa.application.port.outbound.Translator;
 
 /**
  * Wires the adapter: the domain service behind its use case, with the family-ties routes, over
@@ -23,8 +24,8 @@ import com.arc_e_tect.familyties.mfa.application.port.outbound.RequestValidator;
 public class FamilyTiesMfaConfiguration {
 
     @Bean
-    public HandleRequestUseCase handleRequestUseCase(Microservice microservice, List<RequestValidator> validators) {
-        return new HandleRequestService(microservice, FamilyTiesRoutes.ROUTES, validators);
+    public HandleRequestUseCase handleRequestUseCase(Microservice microservice, List<RequestValidator> validators, Translator translator) {
+        return new HandleRequestService(microservice, FamilyTiesRoutes.ROUTES, validators, translator);
     }
 
     /**

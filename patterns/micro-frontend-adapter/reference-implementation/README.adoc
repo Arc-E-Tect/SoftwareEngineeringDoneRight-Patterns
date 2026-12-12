@@ -29,12 +29,12 @@ This project is derived from that repository's payload-shaping example at commit
 [NOTE]
 ====
 The implementation is being built test-first, one slice at a time.
-So far it checks every request against the contract and routes every operation of the contract to the microservice's, with the body unchanged, and answers with the status the microservice answers; the translation of the bodies is still to come.
+So far it checks every request against the contract, translates it to the microservice's operation, and translates the microservice's answer back, its errors included; timeouts are still to come.
 ====
 
 == What it does
 
-The adapter checks each request of the micro-frontend against the contract, routes it to the microservice's operation, and answers the micro-frontend with what the microservice answers, its status included.
+The adapter checks each request of the micro-frontend against the contract, routes it to the microservice's operation, translates its body from the micro-frontend's Dutch members into the microservice's English ones, and answers the micro-frontend with what the microservice answers, translated back, its status included.
 
 [cols="2,3",options="header"]
 |===
@@ -63,6 +63,10 @@ The HTTP client sets `Host` and `Content-Length` itself.
 * A request that matches no operation is answered by the adapter, without asking the microservice: `404` for a path the contract does not have, and `405` with `Allow` for a method the path does not offer.
 * A request that breaks the contract is answered by the adapter, without asking the microservice: `400` with each violation and where it is, for a body or parameter the contract does not allow; `415` for a body that is not `application/json`; and `406` for an `Accept` that admits neither JSON nor Problem Details.
 The adapter checks only what the contract says, and leaves every business rule to the microservice.
+* The adapter reads the microservice's answers as a tolerant reader: a member the microservice's contract does not declare is left out, but a member it requires must be there and keep its constraints.
+An answer that cannot be translated is answered `502`.
+* An error of the microservice, from `400`, keeps its status and becomes the problem the micro-frontend's contract declares for it: invalid-request for `400`, not-found for `404`, conflict for `409`, unsupported-media-type for `415` and internal-server-error for `500`; any other status has the problem type `about:blank`.
+Below `500` the detail is the microservice's message; from `500` it is a fixed text, so nothing of the microservice's insides reaches the micro-frontend.
 * A microservice that cannot be reached is answered `502`.
 * The adapter's own answers carry the contract's problem types as RFC 9457 Problem Details.
 

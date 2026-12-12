@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -13,7 +12,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.hibernate.validator.HibernateValidator;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriUtils;
 
@@ -24,7 +22,6 @@ import com.arc_e_tect.familyties.mfa.application.domain.model.Validation;
 import com.arc_e_tect.familyties.mfa.application.domain.model.Violation;
 import com.arc_e_tect.familyties.mfa.application.port.outbound.RequestValidator;
 
-import jakarta.validation.Validator;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.DeserializationFeature;
@@ -45,14 +42,6 @@ public class FamilyTiesContractValidator implements RequestValidator {
     private static final String DETAIL = "The request does not match the contract.";
     private static final String NAME = "^[a-zA-Z0-9\\s'-]+$";
     private static final String KIND = "^[a-z]+$";
-
-    /** Bean Validation with its messages in English, whatever the locale of the machine, as the contract's messages are. */
-    private static final Validator CONSTRAINTS = jakarta.validation.Validation.byProvider(HibernateValidator.class)
-            .configure()
-            .defaultLocale(Locale.ENGLISH)
-            .locales(Locale.ENGLISH)
-            .buildValidatorFactory()
-            .getValidator();
 
     private final JsonMapper mapper;
 
@@ -93,7 +82,7 @@ public class FamilyTiesContractValidator implements RequestValidator {
         if (value == null) {
             return notAnObject();
         }
-        return validation(CONSTRAINTS.validate(value).stream()
+        return validation(Constraints.VALIDATOR.validate(value).stream()
                 .map(violation -> Optional.of(new Violation(violation.getMessage(), "/" + violation.getPropertyPath()))));
     }
 

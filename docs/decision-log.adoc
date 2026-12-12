@@ -768,4 +768,15 @@ Generated code is excluded from coverage and mutation testing, as in Domain Vali
 |The adapter checks every routed request against its contract before it forwards it, through the `RequestValidator` outbound port, whose one implementation, `FamilyTiesContractValidator`, checks the contract and nothing else: whether a person exists or a relationship makes sense stays the microservice's to decide (MFA-SRC-005).
 A request that breaks the contract is answered `400` with the invalid-request problem, whose `errors` name each violation and where it is, as a JSON Pointer into the body or as the name of a parameter.
 The Bean Validation messages are in English whatever the machine's locale, as the contract's are, and a parameter that is not validly percent-encoded is a violation of its own.
+
+|2026-12-13
+|The adapter reads the microservice's successful answers as a tolerant reader: a member the family-ties contract does not declare is left out, but a member it requires must be there and keep its constraints, checked with Bean Validation on the generated models.
+An answer that does not is answered `502` with the bad-gateway problem, so the micro-frontend never receives a body that breaks its own contract, while the microservice can add members without breaking the adapter.
+
+|2026-12-13
+|An error of the microservice, from `400`, keeps its status and becomes the problem the micro-frontend's contract declares for that status, one type per status whatever the operation: invalid-request, not-found, conflict, unsupported-media-type and internal-server-error for `400`, `404`, `409`, `415` and `500`.
+A status the contract declares no type for keeps its status, with the generic `about:blank` problem.
+
+|2026-12-13
+|The detail of a problem for the microservice's error is the microservice's own message below `500`, read from either of its two error bodies, and a fixed text when it has none, such as the bodiless `404`; from `500` it is always a fixed text, so that nothing of the microservice's insides reaches the micro-frontend.
 |===

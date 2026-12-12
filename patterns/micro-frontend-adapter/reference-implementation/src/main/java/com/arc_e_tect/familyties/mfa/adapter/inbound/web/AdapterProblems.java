@@ -2,6 +2,7 @@ package com.arc_e_tect.familyties.mfa.adapter.inbound.web;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -20,6 +21,13 @@ public final class AdapterProblems {
     private static final URI INVALID_REQUEST = URI.create("https://api.example.com/problems/invalid-request");
     private static final URI NOT_ACCEPTABLE = URI.create("https://api.example.com/problems/not-acceptable");
     private static final URI UNSUPPORTED_MEDIA_TYPE = URI.create("https://api.example.com/problems/unsupported-media-type");
+    private static final URI CONFLICT = URI.create("https://api.example.com/problems/conflict");
+    private static final URI INTERNAL_SERVER_ERROR = URI.create("https://api.example.com/problems/internal-server-error");
+    private static final URI ABOUT_BLANK = URI.create("about:blank");
+
+    /** The contract's problem type for each status of the microservice's errors it declares one for. */
+    private static final Map<Integer, URI> FAILURES = Map.of(400, INVALID_REQUEST, 404, NOT_FOUND, 409, CONFLICT,
+            415, UNSUPPORTED_MEDIA_TYPE, 500, INTERNAL_SERVER_ERROR);
 
     private AdapterProblems() {
     }
@@ -27,6 +35,19 @@ public final class AdapterProblems {
     /** The microservice could not be reached. */
     public static ErrorResponseException badGateway() {
         return answer(502, BAD_GATEWAY, "The service behind this API could not be reached.");
+    }
+
+    /** The microservice answered what cannot be translated into the micro-frontend's contract. */
+    public static ErrorResponseException untranslatable() {
+        return answer(502, BAD_GATEWAY, "The service behind this API answered in a way this API cannot translate.");
+    }
+
+    /**
+     * The microservice failed with the status: the contract's problem type for it, or {@code about:blank}
+     * for a status the contract declares none for, which keeps the status.
+     */
+    public static ErrorResponseException failed(int status, String detail) {
+        return answer(status, FAILURES.getOrDefault(status, ABOUT_BLANK), detail);
     }
 
     /** The contract has no operation at the request's path. */
