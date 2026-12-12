@@ -13,6 +13,7 @@ Feature: Refuse a request that breaks the contract
       """
     Then the answer is 400
     And the answer is the problem "https://api.example.com/problems/invalid-request"
+    And the answer's title is "Invalid Request"
     And the answer names the error "must not be null" at "/achternaam"
     And the microservice is not asked anything
 

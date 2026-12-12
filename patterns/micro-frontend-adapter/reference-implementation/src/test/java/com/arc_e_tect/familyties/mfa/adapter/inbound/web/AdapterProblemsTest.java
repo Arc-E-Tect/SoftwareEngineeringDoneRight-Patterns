@@ -134,6 +134,12 @@ class AdapterProblemsTest {
         }
 
         @Test
+        @DisplayName("carry the contract's title, which is not the status's reason phrase")
+        void title() {
+            assertEquals("Invalid Request", answer.getBody().getTitle());
+        }
+
+        @Test
         @DisplayName("carry status 400")
         void status() {
             assertEquals(400, answer.getBody().getStatus());
@@ -275,6 +281,18 @@ class AdapterProblemsTest {
         @DisplayName("are of the contract's invalid-request type for 400")
         void invalidRequest() {
             assertEquals(URI.create("https://api.example.com/problems/invalid-request"), typeFor(400));
+        }
+
+        @Test
+        @DisplayName("carry the contract's invalid-request title for 400")
+        void invalidRequestTitle() {
+            assertEquals("Invalid Request", AdapterProblems.failed(400, "The detail.").getBody().getTitle());
+        }
+
+        @Test
+        @DisplayName("carry the status's reason phrase as the title otherwise")
+        void reasonPhraseTitle() {
+            assertEquals("Conflict", AdapterProblems.failed(409, "The detail.").getBody().getTitle());
         }
 
         @Test

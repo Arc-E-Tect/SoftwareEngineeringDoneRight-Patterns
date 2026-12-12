@@ -117,6 +117,11 @@ public class HttpSteps {
         assertEquals(JsonPath.parse(body).<Object>json(), JsonPath.parse(response.body()).<Object>json(), response.body());
     }
 
+    @Then("the answer's title is {string}")
+    public void theAnswersTitleIs(String title) {
+        assertEquals(title, JsonPath.read(response.body(), "$.title"), response.body());
+    }
+
     @Then("the answer's detail is {string}")
     public void theAnswersDetailIs(String detail) {
         assertEquals(detail, JsonPath.read(response.body(), "$.detail"), response.body());
