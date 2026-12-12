@@ -741,4 +741,8 @@ The adapters are `MicroFrontendController` with `AdapterProblems`, and `Microser
 |2026-12-13
 |The Architecture Validator's built-in rules forbid the configuration from knowing an adapter, and the Spring rule pack forbids anything outside the configuration from depending on a `@ConfigurationProperties` class.
 So the configuration reads `MicroserviceProperties` and offers a `RestClient` bean at the microservice's base URL, which leaves the encoded paths it is given as they are, and `MicroserviceRestClient` is a component that takes it; neither rule is disabled.
+
+|2026-12-13
+|A request that matches no operation is answered by the adapter itself, without asking the microservice: `404` with the not-found problem for a path the contract does not have, and `405` with the new method-not-allowed problem and an `Allow` header for a path that does not offer the request's method.
+The micro-frontend's contract declares `405` on every operation, the one place OpenAPI can declare it, which also keeps its problem type reachable; the target stays at version 0.0.1, as it has not been on `main` yet.
 |===

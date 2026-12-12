@@ -40,6 +40,21 @@ get:
           examples:
             NietGevondenProbleemV1:
               $ref: '../../components/familiebanden/examples/NietGevondenProbleemV1.yaml'
+    '405':
+      description: The path does not offer the request's method; `Allow` names the methods it does.
+      headers:
+        Allow:
+          description: The methods this path offers.
+          schema:
+            type: string
+          example: GET, DELETE
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/MethodNotAllowedProblemV1.yaml'
+          examples:
+            NietToegestaneMethodeProbleemV1:
+              $ref: '../../components/familiebanden/examples/NietToegestaneMethodeProbleemV1.yaml'
     '406':
       description: The request's `Accept` header admits neither `application/json` nor `application/problem+json`.
       content:
@@ -108,6 +123,21 @@ delete:
           examples:
             NietGevondenProbleemV1:
               $ref: '../../components/familiebanden/examples/NietGevondenProbleemV1.yaml'
+    '405':
+      description: The path does not offer the request's method; `Allow` names the methods it does.
+      headers:
+        Allow:
+          description: The methods this path offers.
+          schema:
+            type: string
+          example: GET, DELETE
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/MethodNotAllowedProblemV1.yaml'
+          examples:
+            NietToegestaneMethodeProbleemV1:
+              $ref: '../../components/familiebanden/examples/NietToegestaneMethodeProbleemV1.yaml'
     '406':
       description: The request's `Accept` header admits neither `application/json` nor `application/problem+json`.
       content:

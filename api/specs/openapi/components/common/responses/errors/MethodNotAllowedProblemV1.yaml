@@ -1,0 +1,31 @@
+title: Method Not Allowed Problem
+description: The path the request names does not offer its method; the Allow header names the methods it does.
+allOf:
+  - $ref: ./ProblemDetailsV1.yaml
+  - type: object
+    required:
+      - type
+      - title
+      - status
+      - detail
+    properties:
+      type:
+        type: string
+        const: https://api.example.com/problems/method-not-allowed
+        examples:
+          - https://api.example.com/problems/method-not-allowed
+      title:
+        type: string
+        const: Method Not Allowed
+        examples:
+          - Method Not Allowed
+      status:
+        type: integer
+        const: 405
+        examples:
+          - 405
+      detail:
+        type: string
+        minLength: 1
+        examples:
+          - 'This path does not offer PUT.'
