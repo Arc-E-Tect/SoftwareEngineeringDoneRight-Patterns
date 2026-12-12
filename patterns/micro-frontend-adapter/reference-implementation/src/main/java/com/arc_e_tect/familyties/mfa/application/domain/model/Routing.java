@@ -1,6 +1,7 @@
 package com.arc_e_tect.familyties.mfa.application.domain.model;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -10,10 +11,15 @@ import java.util.Optional;
  */
 public sealed interface Routing permits Routing.Routed, Routing.NotFound, Routing.MethodNotAllowed {
 
-    /** The microservice's path and query for the request, both still encoded. */
-    record Routed(String path, Optional<String> query) implements Routing {
+    /**
+     * The contract's operation for the request, with the values of its path by name, and the
+     * microservice's path and query for it; values, path and query are all still encoded.
+     */
+    record Routed(String operation, Map<String, String> values, String path, Optional<String> query) implements Routing {
 
         public Routed {
+            Objects.requireNonNull(operation, "operation");
+            values = Map.copyOf(values);
             Objects.requireNonNull(path, "path");
             Objects.requireNonNull(query, "query");
         }

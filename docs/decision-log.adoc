@@ -760,4 +760,12 @@ Generated code is excluded from coverage and mutation testing, as in Domain Vali
 
 |2026-12-13
 |The translation is built in three slices: the subscription and the generated models; the contract-only validation; and the translation of the bodies, with the microservice's errors as Problem Details.
+
+|2026-12-13
+|The adapter itself answers `406` for a request whose `Accept` admits neither JSON nor Problem Details, and `415` for a body that is not `application/json`, with the contract's problem types and an `Accept` header naming what it does take; `415` is found before `406`, and neither request reaches the microservice.
+
+|2026-12-13
+|The adapter checks every routed request against its contract before it forwards it, through the `RequestValidator` outbound port, whose one implementation, `FamilyTiesContractValidator`, checks the contract and nothing else: whether a person exists or a relationship makes sense stays the microservice's to decide (MFA-SRC-005).
+A request that breaks the contract is answered `400` with the invalid-request problem, whose `errors` name each violation and where it is, as a JSON Pointer into the body or as the name of a parameter.
+The Bean Validation messages are in English whatever the machine's locale, as the contract's are, and a parameter that is not validly percent-encoded is a violation of its own.
 |===

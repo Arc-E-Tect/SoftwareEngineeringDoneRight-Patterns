@@ -17,6 +17,9 @@ public final class AdapterProblems {
     private static final URI BAD_GATEWAY = URI.create("https://api.example.com/problems/bad-gateway");
     private static final URI NOT_FOUND = URI.create("https://api.example.com/problems/not-found");
     private static final URI METHOD_NOT_ALLOWED = URI.create("https://api.example.com/problems/method-not-allowed");
+    private static final URI INVALID_REQUEST = URI.create("https://api.example.com/problems/invalid-request");
+    private static final URI NOT_ACCEPTABLE = URI.create("https://api.example.com/problems/not-acceptable");
+    private static final URI UNSUPPORTED_MEDIA_TYPE = URI.create("https://api.example.com/problems/unsupported-media-type");
 
     private AdapterProblems() {
     }
@@ -36,6 +39,31 @@ public final class AdapterProblems {
         ErrorResponseException answer = answer(405, METHOD_NOT_ALLOWED, "This path does not offer " + method + ".");
         answer.getHeaders().add("Allow", String.join(", ", allowed));
         return answer;
+    }
+
+    /** The request breaks the contract, as the detail says, in each of the ways {@code errors} names. */
+    public static ErrorResponseException invalidRequest(String detail, List<Error> errors) {
+        ErrorResponseException answer = answer(400, INVALID_REQUEST, detail);
+        answer.getBody().setProperty("errors", List.copyOf(errors));
+        return answer;
+    }
+
+    /** The request accepts no media type the adapter answers with; {@code Accept} names those it does. */
+    public static ErrorResponseException notAcceptable() {
+        ErrorResponseException answer = answer(406, NOT_ACCEPTABLE, "Acceptable representations: [application/json, application/problem+json].");
+        answer.getHeaders().add("Accept", "application/json, application/problem+json");
+        return answer;
+    }
+
+    /** The request has a body that is not JSON; {@code Accept} names the media type the contract accepts. */
+    public static ErrorResponseException unsupportedMediaType() {
+        ErrorResponseException answer = answer(415, UNSUPPORTED_MEDIA_TYPE, "The request body is not application/json.");
+        answer.getHeaders().add("Accept", "application/json");
+        return answer;
+    }
+
+    /** One way in which a request breaks the contract, as the contract's error detail: what is wrong, and where. */
+    public record Error(String message, String context) {
     }
 
     private static ErrorResponseException answer(int status, URI type, String detail) {

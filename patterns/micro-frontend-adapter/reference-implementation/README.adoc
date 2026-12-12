@@ -29,12 +29,12 @@ This project is derived from that repository's payload-shaping example at commit
 [NOTE]
 ====
 The implementation is being built test-first, one slice at a time.
-So far it routes every operation of the contract to the microservice's, with the body unchanged, and answers with the status the microservice answers; the translation of the bodies is still to come.
+So far it checks every request against the contract and routes every operation of the contract to the microservice's, with the body unchanged, and answers with the status the microservice answers; the translation of the bodies is still to come.
 ====
 
 == What it does
 
-The adapter routes each request of the micro-frontend to the microservice's operation, and answers the micro-frontend with what the microservice answers, its status included.
+The adapter checks each request of the micro-frontend against the contract, routes it to the microservice's operation, and answers the micro-frontend with what the microservice answers, its status included.
 
 [cols="2,3",options="header"]
 |===
@@ -61,6 +61,8 @@ A query parameter the operation does not declare is dropped.
 * Only the headers the contract declares cross the adapter: a request carries its `Content-Type` and `Accept`, and a response its `Content-Type`.
 The HTTP client sets `Host` and `Content-Length` itself.
 * A request that matches no operation is answered by the adapter, without asking the microservice: `404` for a path the contract does not have, and `405` with `Allow` for a method the path does not offer.
+* A request that breaks the contract is answered by the adapter, without asking the microservice: `400` with each violation and where it is, for a body or parameter the contract does not allow; `415` for a body that is not `application/json`; and `406` for an `Accept` that admits neither JSON nor Problem Details.
+The adapter checks only what the contract says, and leaves every business rule to the microservice.
 * A microservice that cannot be reached is answered `502`.
 * The adapter's own answers carry the contract's problem types as RFC 9457 Problem Details.
 

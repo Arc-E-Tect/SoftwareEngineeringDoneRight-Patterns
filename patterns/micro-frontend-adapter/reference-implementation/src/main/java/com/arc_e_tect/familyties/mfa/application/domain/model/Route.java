@@ -10,15 +10,17 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * One operation of the micro-frontend's contract, and the microservice's operation it is answered by.
+ * One operation of the micro-frontend's contract, by its operation id, and the microservice's operation
+ * it is answered by.
  *
  * <p>The templates are paths whose segments in braces, such as {@code {achternaam}}, each match one
  * non-empty segment; the target takes the values by name, still encoded. The query parameters the
  * operation declares are renamed, with their values unchanged, and any other parameter is dropped.
  */
-public record Route(String method, String from, String to, Map<String, String> queryNames) {
+public record Route(String operation, String method, String from, String to, Map<String, String> queryNames) {
 
     public Route {
+        Objects.requireNonNull(operation, "operation");
         Objects.requireNonNull(method, "method");
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
@@ -31,8 +33,8 @@ public record Route(String method, String from, String to, Map<String, String> q
         }
     }
 
-    /** The microservice's path for this path, if it matches the template. */
-    public Optional<String> pathFor(String path) {
+    /** The path's values by name, without braces and still encoded, if the path matches the template. */
+    public Optional<Map<String, String>> valuesFor(String path) {
         String[] template = from.split("/", -1);
         String[] segments = path.split("/", -1);
         if (template.length != segments.length) {
@@ -44,14 +46,19 @@ public record Route(String method, String from, String to, Map<String, String> q
                 if (segments[index].isEmpty()) {
                     return Optional.empty();
                 }
-                values.put(template[index], segments[index]);
+                values.put(nameOf(template[index]), segments[index]);
             } else if (!template[index].equals(segments[index])) {
                 return Optional.empty();
             }
         }
-        return Optional.of(Arrays.stream(to.split("/", -1))
-                .map(segment -> values.getOrDefault(segment, segment))
-                .collect(Collectors.joining("/")));
+        return Optional.of(values);
+    }
+
+    /** The microservice's path, with the values a path matching the template gave. */
+    public String pathWith(Map<String, String> values) {
+        return Arrays.stream(to.split("/", -1))
+                .map(segment -> isVariable(segment) ? values.get(nameOf(segment)) : segment)
+                .collect(Collectors.joining("/"));
     }
 
     /** The microservice's query for this query: the declared parameters, renamed; none if it keeps none. */
@@ -68,5 +75,9 @@ public record Route(String method, String from, String to, Map<String, String> q
 
     private static boolean isVariable(String segment) {
         return segment.startsWith("{") && segment.endsWith("}");
+    }
+
+    private static String nameOf(String variable) {
+        return variable.substring(1, variable.length() - 1);
     }
 }

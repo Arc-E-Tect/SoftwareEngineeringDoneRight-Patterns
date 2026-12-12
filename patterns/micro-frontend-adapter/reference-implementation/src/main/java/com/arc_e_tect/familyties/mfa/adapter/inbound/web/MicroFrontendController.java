@@ -42,6 +42,10 @@ public class MicroFrontendController {
             case HandleRequestResult.Unreachable() -> throw AdapterProblems.badGateway();
             case HandleRequestResult.NotFound() -> throw AdapterProblems.notFound();
             case HandleRequestResult.MethodNotAllowed(var allowed) -> throw AdapterProblems.methodNotAllowed(request.getMethod(), allowed);
+            case HandleRequestResult.Invalid(var detail, var errors) -> throw AdapterProblems.invalidRequest(detail,
+                    errors.stream().map(error -> new AdapterProblems.Error(error.message(), error.context())).toList());
+            case HandleRequestResult.NotAcceptable() -> throw AdapterProblems.notAcceptable();
+            case HandleRequestResult.UnsupportedMediaType() -> throw AdapterProblems.unsupportedMediaType();
         };
     }
 

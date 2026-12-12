@@ -1,5 +1,7 @@
 package com.arc_e_tect.familyties.mfa.configuration;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
@@ -9,19 +11,20 @@ import com.arc_e_tect.familyties.mfa.application.domain.model.FamilyTiesRoutes;
 import com.arc_e_tect.familyties.mfa.application.domain.service.HandleRequestService;
 import com.arc_e_tect.familyties.mfa.application.port.inbound.HandleRequestUseCase;
 import com.arc_e_tect.familyties.mfa.application.port.outbound.Microservice;
+import com.arc_e_tect.familyties.mfa.application.port.outbound.RequestValidator;
 
 /**
  * Wires the adapter: the domain service behind its use case, with the family-ties routes, over
- * whichever adapter implements the outbound port, and the {@code RestClient} that adapter calls the
- * microservice with. The adapters are Spring components of their own, which the configuration does not
+ * whichever adapters implement the outbound ports, and the {@code RestClient} the microservice's adapter calls it
+ * with. The adapters are Spring components of their own, which the configuration does not
  * know; it passes them plain values, never its settings.
  */
 @Configuration(proxyBeanMethods = false)
 public class FamilyTiesMfaConfiguration {
 
     @Bean
-    public HandleRequestUseCase handleRequestUseCase(Microservice microservice) {
-        return new HandleRequestService(microservice, FamilyTiesRoutes.ROUTES);
+    public HandleRequestUseCase handleRequestUseCase(Microservice microservice, List<RequestValidator> validators) {
+        return new HandleRequestService(microservice, FamilyTiesRoutes.ROUTES, validators);
     }
 
     /**
