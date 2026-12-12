@@ -13,8 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import com.arc_e_tect.familyties.mfa.adapter.outbound.translation.FamilyTiesTranslator;
 import com.arc_e_tect.familyties.mfa.application.domain.model.MicroserviceAnswer;
 import com.arc_e_tect.familyties.mfa.application.domain.service.HandleRequestService;
+
+import tools.jackson.databind.json.JsonMapper;
 
 @DisplayName("The adapter's configuration")
 class FamilyTiesMfaConfigurationTest {
@@ -26,7 +29,8 @@ class FamilyTiesMfaConfigurationTest {
     @Test
     @DisplayName("handles requests with the domain service")
     void handlesRequestsWithTheDomainService() {
-        assertInstanceOf(HandleRequestService.class, configuration.handleRequestUseCase(request -> new MicroserviceAnswer.Unreachable(), List.of()));
+        assertInstanceOf(HandleRequestService.class, configuration.handleRequestUseCase(
+                request -> new MicroserviceAnswer.Unreachable(), List.of(), new FamilyTiesTranslator(JsonMapper.builder().build())));
     }
 
     @Nested

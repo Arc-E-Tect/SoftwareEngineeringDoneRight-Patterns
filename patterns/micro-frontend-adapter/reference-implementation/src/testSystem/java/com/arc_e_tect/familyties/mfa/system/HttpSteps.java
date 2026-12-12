@@ -111,4 +111,14 @@ public class HttpSteps {
     public void theAnswerNamesTheError(String message, String context) {
         assertEquals(List.of(Map.of("message", message, "context", context)), JsonPath.read(response.body(), "$.errors"), response.body());
     }
+
+    @Then("the answer is:")
+    public void theAnswerIsTheBody(String body) {
+        assertEquals(JsonPath.parse(body).<Object>json(), JsonPath.parse(response.body()).<Object>json(), response.body());
+    }
+
+    @Then("the answer's detail is {string}")
+    public void theAnswersDetailIs(String detail) {
+        assertEquals(detail, JsonPath.read(response.body(), "$.detail"), response.body());
+    }
 }

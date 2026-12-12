@@ -163,4 +163,20 @@ class MicroFrontendControllerTest {
 
         assertEquals(AdapterProblems.unsupportedMediaType().getBody(), refusal(() -> controller.handle(request(), null)).getBody());
     }
+
+    @Test
+    @DisplayName("answers with the problem for the microservice's error when it failed")
+    void whenFailed() {
+        MicroFrontendController controller = answering(new HandleRequestResult.Failed(409, "Person already exists: Jan Smit"));
+
+        assertEquals(AdapterProblems.failed(409, "Person already exists: Jan Smit").getBody(), refusal(() -> controller.handle(request(), null)).getBody());
+    }
+
+    @Test
+    @DisplayName("answers with the untranslatable problem when the microservice's answer cannot be translated")
+    void whenUntranslatable() {
+        MicroFrontendController controller = answering(new HandleRequestResult.Untranslatable());
+
+        assertEquals(AdapterProblems.untranslatable().getBody(), refusal(() -> controller.handle(request(), null)).getBody());
+    }
 }

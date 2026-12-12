@@ -231,4 +231,98 @@ class AdapterProblemsTest {
             assertEquals("application/json", answer.getHeaders().getFirst("Accept"));
         }
     }
+
+    @Nested
+    @DisplayName("for a microservice's answer that cannot be translated")
+    class Untranslatable {
+
+        private final ProblemDetail problem = AdapterProblems.untranslatable().getBody();
+
+        @Test
+        @DisplayName("are of the contract's bad-gateway type")
+        void type() {
+            assertEquals(URI.create("https://api.example.com/problems/bad-gateway"), problem.getType());
+        }
+
+        @Test
+        @DisplayName("carry status 502")
+        void status() {
+            assertEquals(502, problem.getStatus());
+        }
+
+        @Test
+        @DisplayName("say that the service's answer could not be translated")
+        void detail() {
+            assertEquals("The service behind this API answered in a way this API cannot translate.", problem.getDetail());
+        }
+
+        @Test
+        @DisplayName("answer with status 502")
+        void answer() {
+            assertEquals(502, AdapterProblems.untranslatable().getStatusCode().value());
+        }
+    }
+
+    @Nested
+    @DisplayName("for a microservice's error")
+    class Failed {
+
+        private static URI typeFor(int status) {
+            return AdapterProblems.failed(status, "The detail.").getBody().getType();
+        }
+
+        @Test
+        @DisplayName("are of the contract's invalid-request type for 400")
+        void invalidRequest() {
+            assertEquals(URI.create("https://api.example.com/problems/invalid-request"), typeFor(400));
+        }
+
+        @Test
+        @DisplayName("are of the contract's not-found type for 404")
+        void notFound() {
+            assertEquals(URI.create("https://api.example.com/problems/not-found"), typeFor(404));
+        }
+
+        @Test
+        @DisplayName("are of the contract's conflict type for 409")
+        void conflict() {
+            assertEquals(URI.create("https://api.example.com/problems/conflict"), typeFor(409));
+        }
+
+        @Test
+        @DisplayName("are of the contract's unsupported-media-type type for 415")
+        void unsupportedMediaType() {
+            assertEquals(URI.create("https://api.example.com/problems/unsupported-media-type"), typeFor(415));
+        }
+
+        @Test
+        @DisplayName("are of the contract's internal-server-error type for 500")
+        void internalServerError() {
+            assertEquals(URI.create("https://api.example.com/problems/internal-server-error"), typeFor(500));
+        }
+
+        @Test
+        @DisplayName("are of no particular type for a status the contract has no type for")
+        void aboutBlank() {
+            assertEquals(URI.create("about:blank"), typeFor(503));
+        }
+
+        @Test
+        @DisplayName("carry the microservice's status")
+        void status() {
+            assertEquals(503, AdapterProblems.failed(503, "The detail.").getBody().getStatus());
+        }
+
+        @Test
+        @DisplayName("carry the detail")
+        void detail() {
+            assertEquals("Person already exists: Jan Smit", AdapterProblems.failed(409, "Person already exists: Jan Smit").getBody().getDetail());
+        }
+
+        @Test
+        @DisplayName("answer with the microservice's status")
+        void answer() {
+            assertEquals(409, AdapterProblems.failed(409, "The detail.").getStatusCode().value());
+        }
+    }
 }

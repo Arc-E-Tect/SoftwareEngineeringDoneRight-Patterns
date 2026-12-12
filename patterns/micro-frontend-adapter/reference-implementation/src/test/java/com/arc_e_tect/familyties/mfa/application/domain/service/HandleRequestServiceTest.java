@@ -21,6 +21,7 @@ import com.arc_e_tect.familyties.mfa.application.domain.model.Violation;
 import com.arc_e_tect.familyties.mfa.application.port.inbound.command.HandleRequestCommand;
 import com.arc_e_tect.familyties.mfa.application.port.inbound.result.HandleRequestResult;
 import com.arc_e_tect.familyties.mfa.application.port.outbound.RequestValidator;
+import com.arc_e_tect.familyties.mfa.application.port.outbound.Translator;
 
 @DisplayName("Handling a request")
 class HandleRequestServiceTest {
@@ -31,14 +32,45 @@ class HandleRequestServiceTest {
     private static final HandleRequestCommand COMMAND = new HandleRequestCommand("POST", "/v1/familiebanden", Optional.of("bron=web"),
             Map.of("Content-Type", JSON, "Accept", JSON, "X-Session-Id", List.of("4b7e")), BODY);
     private static final Routing.Routed ROUTED = new Routing.Routed("voegPersoonToe", Map.of("achternaam", "Smit"), "/v1/familyties", Optional.of("bron=api"));
-    private static final MicroserviceAnswer CONFLICT = new MicroserviceAnswer.Answered(
-            new ProxiedResponse(409, Map.of("Content-Type", JSON, "X-Trace-Id", List.of("a1b2")), "{}"));
+    private static final String PERSON = "{\"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
+    private static final String CREATED_PERSON = "{\"id\": \"3f2c8a4e-6b1d-4c7a-9e5f-2a8b7c6d5e41\", \"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
+    private static final String CREATED_PERSOON = "{\"id\": \"3f2c8a4e-6b1d-4c7a-9e5f-2a8b7c6d5e41\", \"voornaam\": \"Jan\", \"achternaam\": \"Smit\"}";
+    private static final MicroserviceAnswer CREATED = new MicroserviceAnswer.Answered(
+            new ProxiedResponse(201, Map.of("Content-Type", JSON, "X-Trace-Id", List.of("a1b2")), CREATED_PERSON));
+    private static final String CONFLICT_BODY = "{\"message\": \"Person already exists: Jan Smit\"}";
     private static final Validation.Invalid INVALID =
             new Validation.Invalid("The request does not match the contract.", List.of(new Violation("must not be null", "/voornaam")));
 
     private final List<ProxiedRequest> forwarded = new ArrayList<>();
     private final List<String> routed = new ArrayList<>();
     private final List<String> validated = new ArrayList<>();
+    private final List<String> translated = new ArrayList<>();
+
+    /** Translates by table, and notes what it was asked; a response it has no translation for is untranslatable. */
+    private final Translator translator = new Translator() {
+
+        @Override
+        public String request(String operation, String body) {
+            translated.add("request " + operation + " " + body);
+            return BODY.equals(body) ? PERSON : body;
+        }
+
+        @Override
+        public Optional<String> response(String operation, String body) {
+            translated.add("response " + operation + " " + body);
+            return CREATED_PERSON.equals(body) ? Optional.of(CREATED_PERSOON) : Optional.empty();
+        }
+
+        @Override
+        public Optional<String> messageOf(String body) {
+            translated.add("message " + body);
+            return CONFLICT_BODY.equals(body) ? Optional.of("Person already exists: Jan Smit") : Optional.empty();
+        }
+    };
+
+    private static MicroserviceAnswer answering(int status, String body) {
+        return new MicroserviceAnswer.Answered(new ProxiedResponse(status, Map.of("Content-Type", JSON), body));
+    }
 
     private RequestValidator validator(String name, Validation validation) {
         return (operation, values, request) -> {
@@ -59,14 +91,14 @@ class HandleRequestServiceTest {
         return new HandleRequestService(request -> {
             forwarded.add(request);
             return answer;
-        }, strategy, validators).handle(command);
+        }, strategy, validators, translator).handle(command);
     }
 
     @Nested
     @DisplayName("when a route has its method and path, and the request keeps the contract")
     class WhenRoutedAndValid {
 
-        private final HandleRequestResult result = handle(ROUTED, List.of(validator("first", new Validation.Valid())), CONFLICT);
+        private final HandleRequestResult result = handle(ROUTED, List.of(validator("first", new Validation.Valid())), CREATED);
 
         @Test
         @DisplayName("routes by the request's method, path and query")
@@ -83,15 +115,53 @@ class HandleRequestServiceTest {
         }
 
         @Test
-        @DisplayName("forwards the request to the route's path and query, with its method and body and the headers the request allow list admits")
+        @DisplayName("forwards the request to the route's path and query, with its method, its body translated and the headers the request allow list admits")
         void forwardsTheRequest() {
-            assertEquals(List.of(new ProxiedRequest("POST", "/v1/familyties", Optional.of("bron=api"), ADMITTED, BODY)), forwarded);
+            assertEquals(List.of(new ProxiedRequest("POST", "/v1/familyties", Optional.of("bron=api"), ADMITTED, PERSON)), forwarded);
         }
 
         @Test
-        @DisplayName("answers with the microservice's status and body, with the headers the response allow list admits")
+        @DisplayName("translates the request's body and the microservice's, for the route's operation")
+        void translatesForTheOperation() {
+            assertEquals(List.of("request voegPersoonToe " + BODY, "response voegPersoonToe " + CREATED_PERSON), translated);
+        }
+
+        @Test
+        @DisplayName("answers with the microservice's status, its body translated, with the headers the response allow list admits")
         void answersWithTheMicroservicesAnswer() {
-            assertEquals(new HandleRequestResult.Answered(409, Map.of("Content-Type", JSON), "{}"), result);
+            assertEquals(new HandleRequestResult.Answered(201, Map.of("Content-Type", JSON), CREATED_PERSOON), result);
+        }
+    }
+
+    @Test
+    @DisplayName("answers that the microservice's answer is untranslatable when it cannot be translated")
+    void whenTheAnswerCannotBeTranslated() {
+        assertEquals(new HandleRequestResult.Untranslatable(), handle(ROUTED, List.of(), answering(200, "[{}]")));
+    }
+
+    @Nested
+    @DisplayName("when the microservice answers with an error")
+    class WhenTheMicroserviceFails {
+
+        @Test
+        @DisplayName("answers that it failed, with its status and its message as the detail, for a status from 400")
+        void answersFailed() {
+            assertEquals(new HandleRequestResult.Failed(400, "Person already exists: Jan Smit"), handle(ROUTED, List.of(), answering(400, CONFLICT_BODY)));
+        }
+
+        @Test
+        @DisplayName("answers that it failed, without its message, for a status from 500")
+        void hidesAServerError() {
+            assertEquals(new HandleRequestResult.Failed(500, "An unexpected error occurred while processing the request."),
+                    handle(ROUTED, List.of(), answering(500, CONFLICT_BODY)));
+        }
+
+        @Test
+        @DisplayName("does not translate its body as an answer")
+        void doesNotTranslateTheBody() {
+            handle(ROUTED, List.of(), answering(409, CONFLICT_BODY));
+
+            assertEquals(List.of("request voegPersoonToe " + BODY, "message " + CONFLICT_BODY), translated);
         }
     }
 
@@ -106,7 +176,7 @@ class HandleRequestServiceTest {
     class WhenInvalid {
 
         private final HandleRequestResult result = handle(ROUTED,
-                List.of(validator("first", new Validation.Valid()), validator("second", INVALID), validator("third", new Validation.Valid())), CONFLICT);
+                List.of(validator("first", new Validation.Valid()), validator("second", INVALID), validator("third", new Validation.Valid())), CREATED);
 
         @Test
         @DisplayName("answers how it breaks the contract")
@@ -138,7 +208,7 @@ class HandleRequestServiceTest {
         @Test
         @DisplayName("answers that a request whose Accept admits neither JSON nor Problem Details is not acceptable")
         void notAcceptable() {
-            assertEquals(new HandleRequestResult.NotAcceptable(), handle(html, ROUTED, List.of(), CONFLICT));
+            assertEquals(new HandleRequestResult.NotAcceptable(), handle(html, ROUTED, List.of(), CREATED));
         }
 
         @Test
@@ -146,13 +216,13 @@ class HandleRequestServiceTest {
         void unsupportedMediaType() {
             assertEquals(new HandleRequestResult.UnsupportedMediaType(), handle(
                     new HandleRequestCommand("POST", "/v1/familiebanden", Optional.empty(), Map.of("Content-Type", List.of("text/plain")), BODY),
-                    ROUTED, List.of(), CONFLICT));
+                    ROUTED, List.of(), CREATED));
         }
 
         @Test
         @DisplayName("asks no validator")
         void asksNoValidator() {
-            handle(html, ROUTED, List.of(validator("first", new Validation.Valid())), CONFLICT);
+            handle(html, ROUTED, List.of(validator("first", new Validation.Valid())), CREATED);
 
             assertEquals(List.of(), validated);
         }
@@ -162,7 +232,7 @@ class HandleRequestServiceTest {
     @DisplayName("when no route has its path")
     class WhenNotFound {
 
-        private final HandleRequestResult result = handle(new Routing.NotFound(), List.of(validator("first", new Validation.Valid())), CONFLICT);
+        private final HandleRequestResult result = handle(new Routing.NotFound(), List.of(validator("first", new Validation.Valid())), CREATED);
 
         @Test
         @DisplayName("answers that there is no such operation")
@@ -187,7 +257,7 @@ class HandleRequestServiceTest {
     @DisplayName("when no route for its path has its method")
     class WhenMethodNotAllowed {
 
-        private final HandleRequestResult result = handle(new Routing.MethodNotAllowed(List.of("GET", "DELETE")), List.of(), CONFLICT);
+        private final HandleRequestResult result = handle(new Routing.MethodNotAllowed(List.of("GET", "DELETE")), List.of(), CREATED);
 
         @Test
         @DisplayName("answers with the methods the path offers")

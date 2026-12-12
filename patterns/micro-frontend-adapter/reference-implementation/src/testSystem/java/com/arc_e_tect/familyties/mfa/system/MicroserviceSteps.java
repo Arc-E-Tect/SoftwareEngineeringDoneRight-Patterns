@@ -12,6 +12,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.jayway.jsonpath.JsonPath;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.http.Fault;
 
@@ -48,6 +49,16 @@ public class MicroserviceSteps {
         microservice.stubFor(any(anyUrl()).willReturn(answer(status).withHeader(name, value)));
     }
 
+    @Given("the microservice answers {int} with:")
+    public void theMicroserviceAnswersWith(int status, String body) {
+        microservice.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(status).withHeader("Content-Type", "application/json").withBody(body)));
+    }
+
+    @Given("the microservice answers {int} without a body")
+    public void theMicroserviceAnswersWithoutABody(int status) {
+        microservice.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(status)));
+    }
+
     @Given("the microservice cannot be reached")
     public void theMicroserviceCannotBeReached() {
         microservice.stubFor(any(anyUrl()).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
@@ -63,6 +74,11 @@ public class MicroserviceSteps {
         assertEquals(List.of(method + " " + target), microservice.getAllServeEvents().stream()
                 .map(event -> event.getRequest().getMethod() + " " + event.getRequest().getUrl())
                 .toList());
+    }
+
+    @Then("the microservice is sent:")
+    public void theMicroserviceIsSent(String body) {
+        assertEquals(JsonPath.parse(body).<Object>json(), JsonPath.parse(microservice.findAll(anyRequestedFor(anyUrl())).getFirst().getBodyAsString()).<Object>json());
     }
 
     @Then("the microservice is not asked anything")

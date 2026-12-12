@@ -4,7 +4,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.any;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
@@ -25,6 +25,7 @@ import org.springframework.web.client.RestClient;
 
 import com.arc_e_tect.familyties.mfa.adapter.outbound.microservice.MicroserviceRestClient;
 import com.arc_e_tect.familyties.mfa.adapter.outbound.translation.FamilyTiesContractValidator;
+import com.arc_e_tect.familyties.mfa.adapter.outbound.translation.FamilyTiesTranslator;
 import com.arc_e_tect.familyties.mfa.application.domain.model.FamilyTiesRoutes;
 import com.arc_e_tect.familyties.mfa.application.domain.service.HandleRequestService;
 import com.arc_e_tect.familyties.mfa.application.port.inbound.HandleRequestUseCase;
@@ -39,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Handling a request as one component: the domain service with the family-ties routes, the family-ties
- * contract validator and the microservice's REST client, with the RestClient the configuration builds for it,
+ * contract validator and translator, and the microservice's REST client, with the RestClient the configuration builds for it,
  * against a microservice in WireMock.
  */
 @DisplayName("Handling a request, against a microservice in WireMock")
@@ -47,8 +48,12 @@ class HandleRequestComponentTest {
 
     private static final String PERSONS = "/v1/familiebanden/achternamen/Smit";
     private static final List<String> JSON = List.of("application/json");
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
+    private static final String JAN = "3f2c8a4e-6b1d-4c7a-9e5f-2a8b7c6d5e41";
     private static final String PERSON = "{\"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
     private static final String PERSOON = "{\"voornaam\": \"Jan\", \"achternaam\": \"Smit\"}";
+    private static final String CREATED_PERSON = "{\"id\": \"" + JAN + "\", \"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
+    private static final String CREATED_PERSOON = "{\"id\": \"" + JAN + "\", \"voornaam\": \"Jan\", \"achternaam\": \"Smit\"}";
     private static final String NOT_FOUND = "{\"timestamp\": \"2026-12-13T10:15:30Z\", \"message\": \"No persons with last name: Smit\", \"path\": \"/v1/familyties/lastnames/Smit\"}";
 
     private final WireMockServer microservice = new WireMockServer(options().dynamicPort());
@@ -61,7 +66,7 @@ class HandleRequestComponentTest {
                 new MicroserviceRestClient(new FamilyTiesMfaConfiguration().restClient(
                         RestClient.builder(), new MicroserviceProperties(URI.create(microservice.baseUrl())))),
                 FamilyTiesRoutes.ROUTES,
-                List.of(new FamilyTiesContractValidator(JsonMapper.builder().build())));
+                List.of(new FamilyTiesContractValidator(JSON_MAPPER)), new FamilyTiesTranslator(JSON_MAPPER));
     }
 
     @AfterEach
@@ -78,22 +83,47 @@ class HandleRequestComponentTest {
                 Map.of("Accept", JSON, "X-Session-Id", List.of("4b7e")), ""));
     }
 
-    @Test
-    @DisplayName("answers with what the microservice answers to the routed request, query included")
-    void answersToAQuery() {
-        microservice.stubFor(get(urlEqualTo("/v1/familyties/lastnames/Smit?page=0"))
-                .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody("[" + PERSON + "]")));
-
-        assertEquals(new HandleRequestResult.Answered(200, Map.of("Content-Type", JSON), "[" + PERSON + "]"), findTheSmiths());
+    /** The answer, with its body as a JSON tree, so that the comparison ignores the layout. */
+    private static HandleRequestResult inTrees(HandleRequestResult result) {
+        return result instanceof HandleRequestResult.Answered(var status, var headers, var body)
+                ? new HandleRequestResult.Answered(status, headers, JSON_MAPPER.readTree(body).toString())
+                : result;
     }
 
     @Test
-    @DisplayName("answers with the microservice's error status and body")
+    @DisplayName("answers with what the microservice answers to the routed request, query included, translated")
+    void answersToAQuery() {
+        microservice.stubFor(get(urlEqualTo("/v1/familyties/lastnames/Smit?page=0"))
+                .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody("[" + CREATED_PERSON + "]")));
+
+        assertEquals(inTrees(new HandleRequestResult.Answered(200, Map.of("Content-Type", JSON), "[" + CREATED_PERSOON + "]")), inTrees(findTheSmiths()));
+    }
+
+    @Test
+    @DisplayName("answers that the microservice failed, with its status and its message")
     void answersWithAnError() {
         microservice.stubFor(any(anyUrl())
                 .willReturn(aResponse().withStatus(404).withHeader("Content-Type", "application/json").withBody(NOT_FOUND)));
 
-        assertEquals(new HandleRequestResult.Answered(404, Map.of("Content-Type", JSON), NOT_FOUND), findTheSmiths());
+        assertEquals(new HandleRequestResult.Failed(404, "No persons with last name: Smit"), findTheSmiths());
+    }
+
+    @Test
+    @DisplayName("answers that the microservice failed, without its message, for a server error")
+    void hidesAServerError() {
+        microservice.stubFor(any(anyUrl())
+                .willReturn(aResponse().withStatus(500).withHeader("Content-Type", "application/json").withBody(NOT_FOUND)));
+
+        assertEquals(new HandleRequestResult.Failed(500, "An unexpected error occurred while processing the request."), findTheSmiths());
+    }
+
+    @Test
+    @DisplayName("answers that the microservice's answer is untranslatable when it breaks the microservice's contract")
+    void answersUntranslatable() {
+        microservice.stubFor(any(anyUrl())
+                .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody("[" + PERSON + "]")));
+
+        assertEquals(new HandleRequestResult.Untranslatable(), findTheSmiths());
     }
 
     @Test
@@ -106,12 +136,12 @@ class HandleRequestComponentTest {
     }
 
     @Test
-    @DisplayName("sends the request's body")
+    @DisplayName("sends the request's body, translated, and answers with the microservice's, translated")
     void sendsTheBody() {
-        microservice.stubFor(post(urlEqualTo("/v1/familyties")).withRequestBody(equalTo(PERSOON))
-                .willReturn(aResponse().withStatus(201).withHeader("Content-Type", "application/json").withBody(PERSON)));
+        microservice.stubFor(post(urlEqualTo("/v1/familyties")).withRequestBody(equalToJson(PERSON))
+                .willReturn(aResponse().withStatus(201).withHeader("Content-Type", "application/json").withBody(CREATED_PERSON)));
 
-        assertEquals(new HandleRequestResult.Answered(201, Map.of("Content-Type", JSON), PERSON), addAPerson(PERSOON));
+        assertEquals(inTrees(new HandleRequestResult.Answered(201, Map.of("Content-Type", JSON), CREATED_PERSOON)), inTrees(addAPerson(PERSOON)));
     }
 
     @Test
