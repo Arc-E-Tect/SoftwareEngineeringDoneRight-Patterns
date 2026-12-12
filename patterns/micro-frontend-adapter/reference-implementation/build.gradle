@@ -147,7 +147,8 @@ pitest {
     testSourceSets = [sourceSets.test]
     mutators = ['STRONGER']
     mutationThreshold = 100
-    // Off only so that the empty skeleton builds; on again with the first production class.
+    // Off only until the first class with a mutation: the main class's one call discards its result,
+    // which no STRONGER mutator changes.
     failWhenNoMutations = false
     outputFormats = ['HTML', 'XML']
     timestampedReports = false
