@@ -4,7 +4,10 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.any;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -53,5 +56,17 @@ public class MicroserviceSteps {
     @Then("the microservice is not told the header {string}")
     public void theMicroserviceIsNotToldTheHeader(String name) {
         assertFalse(microservice.findAll(anyRequestedFor(anyUrl())).getFirst().containsHeader(name));
+    }
+
+    @Then("the microservice is asked {word} {string}")
+    public void theMicroserviceIsAsked(String method, String target) {
+        assertEquals(List.of(method + " " + target), microservice.getAllServeEvents().stream()
+                .map(event -> event.getRequest().getMethod() + " " + event.getRequest().getUrl())
+                .toList());
+    }
+
+    @Then("the microservice is not asked anything")
+    public void theMicroserviceIsNotAskedAnything() {
+        assertEquals(List.of(), microservice.getAllServeEvents());
     }
 }

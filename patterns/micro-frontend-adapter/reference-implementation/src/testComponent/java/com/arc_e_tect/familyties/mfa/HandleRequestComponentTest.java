@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
 
 import com.arc_e_tect.familyties.mfa.adapter.outbound.microservice.MicroserviceRestClient;
+import com.arc_e_tect.familyties.mfa.application.domain.model.FamilyTiesRoutes;
 import com.arc_e_tect.familyties.mfa.application.domain.service.HandleRequestService;
 import com.arc_e_tect.familyties.mfa.application.port.inbound.HandleRequestUseCase;
 import com.arc_e_tect.familyties.mfa.application.port.inbound.command.HandleRequestCommand;
@@ -34,8 +35,9 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.http.Fault;
 
 /**
- * Handling a request as one component: the domain service and the microservice's REST client, with the
- * RestClient the configuration builds for it, against a microservice in WireMock.
+ * Handling a request as one component: the domain service with the family-ties routes and the
+ * microservice's REST client, with the RestClient the configuration builds for it, against a microservice
+ * in WireMock.
  */
 @DisplayName("Handling a request, against a microservice in WireMock")
 class HandleRequestComponentTest {
@@ -43,7 +45,7 @@ class HandleRequestComponentTest {
     private static final String PERSONS = "/v1/familiebanden/achternamen/Smit";
     private static final List<String> JSON = List.of("application/json");
     private static final String PERSON = "{\"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
-    private static final String NOT_FOUND = "{\"timestamp\": \"2026-12-13T10:15:30Z\", \"message\": \"No persons with last name: Smit\", \"path\": \"" + PERSONS + "\"}";
+    private static final String NOT_FOUND = "{\"timestamp\": \"2026-12-13T10:15:30Z\", \"message\": \"No persons with last name: Smit\", \"path\": \"/v1/familyties/lastnames/Smit\"}";
 
     private final WireMockServer microservice = new WireMockServer(options().dynamicPort());
     private HandleRequestUseCase useCase;
@@ -53,7 +55,8 @@ class HandleRequestComponentTest {
         microservice.start();
         useCase = new HandleRequestService(
                 new MicroserviceRestClient(new FamilyTiesMfaConfiguration().restClient(
-                        RestClient.builder(), new MicroserviceProperties(URI.create(microservice.baseUrl())))));
+                        RestClient.builder(), new MicroserviceProperties(URI.create(microservice.baseUrl())))),
+                FamilyTiesRoutes.ROUTES);
     }
 
     @AfterEach
@@ -67,9 +70,9 @@ class HandleRequestComponentTest {
     }
 
     @Test
-    @DisplayName("answers with what the microservice answers to a request with a query")
+    @DisplayName("answers with what the microservice answers to the routed request, query included")
     void answersToAQuery() {
-        microservice.stubFor(get(urlEqualTo(PERSONS + "?pagina=0"))
+        microservice.stubFor(get(urlEqualTo("/v1/familyties/lastnames/Smit?page=0"))
                 .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody("[" + PERSON + "]")));
 
         assertEquals(new HandleRequestResult.Answered(200, Map.of("Content-Type", JSON), "[" + PERSON + "]"), findTheSmiths());
@@ -87,7 +90,7 @@ class HandleRequestComponentTest {
     @Test
     @DisplayName("forwards an encoded path as the micro-frontend sent it")
     void forwardsAnEncodedPath() {
-        microservice.stubFor(get(urlEqualTo("/v1/familiebanden/achternamen/van%20Dijk")).willReturn(aResponse().withStatus(200).withBody("[]")));
+        microservice.stubFor(get(urlEqualTo("/v1/familyties/lastnames/van%20Dijk")).willReturn(aResponse().withStatus(200).withBody("[]")));
 
         assertEquals(new HandleRequestResult.Answered(200, Map.of(), "[]"),
                 useCase.handle(new HandleRequestCommand("GET", "/v1/familiebanden/achternamen/van%20Dijk", Optional.empty(), Map.of(), "")));
@@ -96,7 +99,7 @@ class HandleRequestComponentTest {
     @Test
     @DisplayName("sends the request's body")
     void sendsTheBody() {
-        microservice.stubFor(post(urlEqualTo("/v1/familiebanden")).withRequestBody(equalTo(PERSON))
+        microservice.stubFor(post(urlEqualTo("/v1/familyties")).withRequestBody(equalTo(PERSON))
                 .willReturn(aResponse().withStatus(201).withHeader("Content-Type", "application/json").withBody(PERSON)));
 
         assertEquals(new HandleRequestResult.Answered(201, Map.of("Content-Type", JSON), PERSON),
@@ -128,5 +131,20 @@ class HandleRequestComponentTest {
         microservice.stubFor(any(anyUrl()).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
 
         assertEquals(new HandleRequestResult.Unreachable(), findTheSmiths());
+    }
+
+    @Test
+    @DisplayName("answers that there is no such operation for a path the contract does not have")
+    void answersNotFound() {
+        assertEquals(new HandleRequestResult.NotFound(),
+                useCase.handle(new HandleRequestCommand("GET", "/v1/familiebanden/onbekend", Optional.empty(), Map.of(), "")));
+    }
+
+    @Test
+    @DisplayName("does not ask the microservice about a path the contract does not have")
+    void doesNotAskAboutAnUnknownPath() {
+        useCase.handle(new HandleRequestCommand("GET", "/v1/familiebanden/onbekend", Optional.empty(), Map.of(), ""));
+
+        assertEquals(List.of(), microservice.getAllServeEvents());
     }
 }

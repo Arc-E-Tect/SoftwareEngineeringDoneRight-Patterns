@@ -113,4 +113,28 @@ class MicroFrontendControllerTest {
 
         assertEquals(AdapterProblems.badGateway().getBody(), refusal(() -> controller.handle(request(), null)).getBody());
     }
+
+    @Test
+    @DisplayName("answers with the not-found problem when the contract has no operation at the path")
+    void whenNotFound() {
+        MicroFrontendController controller = answering(new HandleRequestResult.NotFound());
+
+        assertEquals(AdapterProblems.notFound().getBody(), refusal(() -> controller.handle(request(), null)).getBody());
+    }
+
+    @Test
+    @DisplayName("answers with the method-not-allowed problem, naming the request's method, when the path does not offer it")
+    void whenMethodNotAllowed() {
+        MicroFrontendController controller = answering(new HandleRequestResult.MethodNotAllowed(List.of("POST")));
+
+        assertEquals(AdapterProblems.methodNotAllowed("GET", List.of("POST")).getBody(), refusal(() -> controller.handle(request(), null)).getBody());
+    }
+
+    @Test
+    @DisplayName("names the methods the path offers, in Allow, when it does not offer the request's")
+    void allowsTheOfferedMethods() {
+        MicroFrontendController controller = answering(new HandleRequestResult.MethodNotAllowed(List.of("POST")));
+
+        assertEquals("POST", refusal(() -> controller.handle(request(), null)).getHeaders().getFirst("Allow"));
+    }
 }
