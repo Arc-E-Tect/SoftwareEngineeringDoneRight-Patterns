@@ -13,6 +13,8 @@ hexagonal-spring-rules-sedr = "2.0.1"
 spring-boot-sedr = "4.2.0"
 cucumber-sedr = "8.1.0"
 wiremock-sedr = "3.13.2"
+api-only-subscriber-sedr = "0.4.7"
+openapi-generator-sedr = "7.28.0"
 
 [libraries]
 
@@ -21,6 +23,7 @@ hexagonal-spring-rules-sedr = { module = "com.arc-e-tect.architecture-validator:
 # Managed by the Spring Boot BOM: no version.
 spring-boot-starter-webmvc-sedr = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 mockito-core-sedr = { module = "org.mockito:mockito-core" }
+spring-boot-starter-validation-sedr = { module = "org.springframework.boot:spring-boot-starter-validation" }
 spring-boot-starter-restclient-sedr = { module = "org.springframework.boot:spring-boot-starter-restclient" }
 spring-boot-starter-test-sedr = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-test-sedr = { module = "org.springframework:spring-test" }
@@ -38,3 +41,5 @@ cucumber-junit-platform-engine-sedr = { module = "io.cucumber:cucumber-junit-pla
 pitest-sedr = { id = "info.solidsoft.pitest", version.ref = "pitest-plugin-sedr" }
 architecture-validator-sedr = { id = "com.arc-e-tect.architecture-validator", version.ref = "architecture-validator-sedr" }
 spring-boot-sedr = { id = "org.springframework.boot", version.ref = "spring-boot-sedr" }
+api-only-subscriber-sedr = { id = "com.arc-e-tect.api-only-subscriber", version.ref = "api-only-subscriber-sedr" }
+openapi-generator-sedr = { id = "org.openapi.generator", version.ref = "openapi-generator-sedr" }

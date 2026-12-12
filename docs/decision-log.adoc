@@ -751,4 +751,13 @@ The micro-frontend's contract declares `405` on every operation, the one place O
 
 |2026-12-13
 |A route renames the query parameters its operation declares, with their values unchanged, and drops any other, as the header allow list does.
+
+|2026-12-13
+|The adapter subscribes to both contracts with the API-Only Subscriber, the micro-frontend's as the contract it implements and the microservice's as one it calls, and OpenAPI Generator generates the models of both, with Jackson 3 and Bean Validation, into the translation adapter's `familiebanden` and `familyties` packages, so that no adapter depends on another.
+Each operation's translator reads the micro-frontend's model, which a member the contract does not declare fails, validates it and maps it onto the microservice's, and the reverse for a response; query and path parameters are checked by hand, per operation.
+A library that validates HTTP traffic against an OpenAPI 3.1 document showed no clear support for it, so none is used.
+Generated code is excluded from coverage and mutation testing, as in Domain Validation.
+
+|2026-12-13
+|The translation is built in three slices: the subscription and the generated models; the contract-only validation; and the translation of the bodies, with the microservice's errors as Problem Details.
 |===

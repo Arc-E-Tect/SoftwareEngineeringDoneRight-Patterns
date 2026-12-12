@@ -77,8 +77,12 @@ The HTTP client sets `Host` and `Content-Length` itself.
 
 == Build and test
 
-Requirements: Java 25.
+Requirements: Java 25, and Node 24 with npm.
 The Gradle wrapper downloads Gradle itself, and the build provisions the Java toolchain when it is missing.
+
+The adapter implements the `micro-frontend-adapter` contract, at the `apiContractVersion` in `gradle.properties`, and calls the microservice's `family-ties` contract, at its `familyTiesContractVersion`.
+The build publishes both from the specification library in link:../../../api/README.adoc[`api/` →] with the API-Only Publisher, which is why it needs Node, and the API-Only Subscriber fetches them and checks them against `apionly.lock`.
+OpenAPI Generator generates the models of both into `build/`, for the adapter that translates one into the other.
 
 [source,console]
 ----
