@@ -12,6 +12,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.net.ConnectException;
 import java.net.URI;
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -98,6 +100,23 @@ class MicroserviceRestClientTest {
     @DisplayName("answers that the microservice is unreachable when it cannot be reached")
     void answersUnreachable() {
         microservice.expect(requestTo(BASE_URL + PATH + "?pagina=0")).andRespond(withException(new ConnectException("Connection refused")));
+
+        assertEquals(new MicroserviceAnswer.Unreachable(), client.forward(FIND));
+    }
+
+    @Test
+    @DisplayName("answers that the microservice did not answer in time when it timed out")
+    void answersTimedOut() {
+        microservice.expect(requestTo(BASE_URL + PATH + "?pagina=0")).andRespond(withException(new HttpTimeoutException("Request cancelled")));
+
+        assertEquals(new MicroserviceAnswer.TimedOut(), client.forward(FIND));
+    }
+
+    @Test
+    @DisplayName("answers that the microservice is unreachable when no connection was made in time")
+    void answersUnreachableWhenConnectingTimesOut() {
+        microservice.expect(requestTo(BASE_URL + PATH + "?pagina=0"))
+                .andRespond(withException(new HttpConnectTimeoutException("HTTP connect timed out")));
 
         assertEquals(new MicroserviceAnswer.Unreachable(), client.forward(FIND));
     }

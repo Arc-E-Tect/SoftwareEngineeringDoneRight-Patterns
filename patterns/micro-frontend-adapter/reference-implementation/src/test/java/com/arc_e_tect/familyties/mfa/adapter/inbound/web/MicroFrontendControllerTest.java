@@ -179,4 +179,12 @@ class MicroFrontendControllerTest {
 
         assertEquals(AdapterProblems.untranslatable().getBody(), refusal(() -> controller.handle(request(), null)).getBody());
     }
+
+    @Test
+    @DisplayName("answers with the gateway-timeout problem when the microservice did not answer in time")
+    void whenTimedOut() {
+        MicroFrontendController controller = answering(new HandleRequestResult.TimedOut());
+
+        assertEquals(AdapterProblems.gatewayTimeout().getBody(), refusal(() -> controller.handle(request(), null)).getBody());
+    }
 }

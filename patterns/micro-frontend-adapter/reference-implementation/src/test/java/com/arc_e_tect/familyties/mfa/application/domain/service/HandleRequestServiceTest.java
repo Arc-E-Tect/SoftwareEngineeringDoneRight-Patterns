@@ -166,6 +166,12 @@ class HandleRequestServiceTest {
     }
 
     @Test
+    @DisplayName("answers that the microservice did not answer in time when it timed out")
+    void whenTheMicroserviceTimesOut() {
+        assertEquals(new HandleRequestResult.TimedOut(), handle(ROUTED, List.of(), new MicroserviceAnswer.TimedOut()));
+    }
+
+    @Test
     @DisplayName("answers that the microservice is unreachable when it cannot be reached")
     void whenTheMicroserviceCannotBeReached() {
         assertEquals(new HandleRequestResult.Unreachable(), handle(ROUTED, List.of(), new MicroserviceAnswer.Unreachable()));

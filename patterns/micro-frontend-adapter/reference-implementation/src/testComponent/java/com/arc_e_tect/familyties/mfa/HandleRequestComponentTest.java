@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,6 +50,8 @@ class HandleRequestComponentTest {
     private static final String PERSONS = "/v1/familiebanden/achternamen/Smit";
     private static final List<String> JSON = List.of("application/json");
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
+    private static final Duration CONNECT_TIMEOUT = Duration.ofMillis(200);
+    private static final Duration TIMEOUT = Duration.ofMillis(500);
     private static final String JAN = "3f2c8a4e-6b1d-4c7a-9e5f-2a8b7c6d5e41";
     private static final String PERSON = "{\"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
     private static final String PERSOON = "{\"voornaam\": \"Jan\", \"achternaam\": \"Smit\"}";
@@ -62,9 +65,14 @@ class HandleRequestComponentTest {
     @BeforeEach
     void startTheMicroservice() {
         microservice.start();
-        useCase = new HandleRequestService(
+        useCase = handlingWith(URI.create(microservice.baseUrl()));
+    }
+
+    /** The use case, calling the microservice at the base URL within short times to connect and answer in. */
+    private static HandleRequestUseCase handlingWith(URI baseUrl) {
+        return new HandleRequestService(
                 new MicroserviceRestClient(new FamilyTiesMfaConfiguration().restClient(
-                        RestClient.builder(), new MicroserviceProperties(URI.create(microservice.baseUrl())))),
+                        RestClient.builder(), new MicroserviceProperties(baseUrl, CONNECT_TIMEOUT, TIMEOUT))),
                 FamilyTiesRoutes.ROUTES,
                 List.of(new FamilyTiesContractValidator(JSON_MAPPER)), new FamilyTiesTranslator(JSON_MAPPER));
     }
@@ -168,6 +176,22 @@ class HandleRequestComponentTest {
         microservice.stubFor(any(anyUrl()).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
 
         assertEquals(new HandleRequestResult.Unreachable(), findTheSmiths());
+    }
+
+    @Test
+    @DisplayName("answers that the microservice did not answer in time when its answer comes too late")
+    void answersTimedOut() {
+        microservice.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200).withFixedDelay((int) TIMEOUT.multipliedBy(4).toMillis()).withBody("[]")));
+
+        assertEquals(new HandleRequestResult.TimedOut(), findTheSmiths());
+    }
+
+    @Test
+    @DisplayName("answers that the microservice is unreachable when no connection is made in time")
+    void answersUnreachableWhenConnectingTimesOut() {
+        // 192.0.2.1 is reserved for documentation (RFC 5737): nothing answers there, so connecting either hangs or fails at once.
+        assertEquals(new HandleRequestResult.Unreachable(), handlingWith(URI.create("http://192.0.2.1:8081"))
+                .handle(new HandleRequestCommand("GET", PERSONS, Optional.empty(), Map.of(), "")));
     }
 
     @Test

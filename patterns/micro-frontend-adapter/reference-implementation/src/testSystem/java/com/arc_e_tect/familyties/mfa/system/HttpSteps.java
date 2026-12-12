@@ -121,4 +121,9 @@ public class HttpSteps {
     public void theAnswersDetailIs(String detail) {
         assertEquals(detail, JsonPath.read(response.body(), "$.detail"), response.body());
     }
+
+    @Then("the answer is not stored")
+    public void theAnswerIsNotStored() {
+        assertEquals(Optional.of("no-store"), response.headers().firstValue("Cache-Control"));
+    }
 }

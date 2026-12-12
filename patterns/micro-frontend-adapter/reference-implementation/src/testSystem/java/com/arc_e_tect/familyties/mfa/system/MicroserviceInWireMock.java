@@ -8,9 +8,15 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 
-/** The family-ties microservice, played by WireMock as each scenario states, at the base URL the adapter calls. */
+/**
+ * The family-ties microservice, played by WireMock as each scenario states, at the base URL the adapter calls;
+ * the adapter waits for it only briefly, so that a scenario about a late answer runs quickly.
+ */
 @TestConfiguration(proxyBeanMethods = false)
 public class MicroserviceInWireMock {
+
+    /** How long the adapter waits for the microservice's answer, in the system tests. */
+    static final int TIMEOUT_MILLIS = 500;
 
     @Bean(destroyMethod = "stop")
     WireMockServer wireMock() {
@@ -21,6 +27,10 @@ public class MicroserviceInWireMock {
 
     @Bean
     DynamicPropertyRegistrar microserviceBaseUrl(WireMockServer microservice) {
-        return properties -> properties.add("familyties.mfa.microservice.base-url", microservice::baseUrl);
+        return properties -> {
+            properties.add("familyties.mfa.microservice.base-url", microservice::baseUrl);
+            properties.add("familyties.mfa.microservice.connect-timeout", () -> "200ms");
+            properties.add("familyties.mfa.microservice.timeout", () -> TIMEOUT_MILLIS + "ms");
+        };
     }
 }

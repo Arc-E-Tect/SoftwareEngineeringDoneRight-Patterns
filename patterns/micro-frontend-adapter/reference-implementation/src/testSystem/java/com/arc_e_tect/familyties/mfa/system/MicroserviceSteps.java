@@ -59,6 +59,11 @@ public class MicroserviceSteps {
         microservice.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(status)));
     }
 
+    @Given("the microservice answers too late")
+    public void theMicroserviceAnswersTooLate() {
+        microservice.stubFor(any(anyUrl()).willReturn(answer(200).withFixedDelay(MicroserviceInWireMock.TIMEOUT_MILLIS * 4)));
+    }
+
     @Given("the microservice cannot be reached")
     public void theMicroserviceCannotBeReached() {
         microservice.stubFor(any(anyUrl()).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));

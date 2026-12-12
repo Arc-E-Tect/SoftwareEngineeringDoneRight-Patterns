@@ -325,4 +325,66 @@ class AdapterProblemsTest {
             assertEquals(409, AdapterProblems.failed(409, "The detail.").getStatusCode().value());
         }
     }
+
+    @Nested
+    @DisplayName("for a microservice that does not answer in time")
+    class GatewayTimeout {
+
+        private final ProblemDetail problem = AdapterProblems.gatewayTimeout().getBody();
+
+        @Test
+        @DisplayName("are of the contract's gateway-timeout type")
+        void type() {
+            assertEquals(URI.create("https://api.example.com/problems/gateway-timeout"), problem.getType());
+        }
+
+        @Test
+        @DisplayName("carry status 504")
+        void status() {
+            assertEquals(504, problem.getStatus());
+        }
+
+        @Test
+        @DisplayName("say that the service behind the API did not answer in time")
+        void detail() {
+            assertEquals("The service behind this API did not answer in time.", problem.getDetail());
+        }
+
+        @Test
+        @DisplayName("answer with status 504")
+        void answer() {
+            assertEquals(504, AdapterProblems.gatewayTimeout().getStatusCode().value());
+        }
+    }
+
+    @Nested
+    @DisplayName("for what fails unexpectedly")
+    class InternalServerError {
+
+        private final ProblemDetail problem = AdapterProblems.internalServerError().getBody();
+
+        @Test
+        @DisplayName("are of the contract's internal-server-error type")
+        void type() {
+            assertEquals(URI.create("https://api.example.com/problems/internal-server-error"), problem.getType());
+        }
+
+        @Test
+        @DisplayName("carry status 500")
+        void status() {
+            assertEquals(500, problem.getStatus());
+        }
+
+        @Test
+        @DisplayName("say nothing of what failed")
+        void detail() {
+            assertEquals("An unexpected error occurred while processing the request.", problem.getDetail());
+        }
+
+        @Test
+        @DisplayName("answer with status 500")
+        void answer() {
+            assertEquals(500, AdapterProblems.internalServerError().getStatusCode().value());
+        }
+    }
 }
