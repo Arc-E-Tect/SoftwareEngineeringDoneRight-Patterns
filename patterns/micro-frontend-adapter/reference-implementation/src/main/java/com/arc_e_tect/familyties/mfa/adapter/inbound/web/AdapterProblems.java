@@ -10,7 +10,8 @@ import org.springframework.web.ErrorResponseException;
 
 /**
  * The problems the adapter answers with itself, as RFC 9457 Problem Details with the type, title and
- * status the contract fixes for each; the title is the status's reason phrase, which Spring fills in.
+ * status the contract fixes for each; the title is the status's reason phrase, which Spring fills in, except for
+ * the invalid-request problem, whose title is Invalid Request.
  * Spring renders them as {@code application/problem+json}, and {@link AdapterProblemHandler} has them not stored.
  */
 public final class AdapterProblems {
@@ -19,6 +20,8 @@ public final class AdapterProblems {
     private static final URI NOT_FOUND = URI.create("https://api.example.com/problems/not-found");
     private static final URI METHOD_NOT_ALLOWED = URI.create("https://api.example.com/problems/method-not-allowed");
     private static final URI INVALID_REQUEST = URI.create("https://api.example.com/problems/invalid-request");
+    /** The one title the contract fixes that is not its status's reason phrase. */
+    private static final String INVALID_REQUEST_TITLE = "Invalid Request";
     private static final URI NOT_ACCEPTABLE = URI.create("https://api.example.com/problems/not-acceptable");
     private static final URI UNSUPPORTED_MEDIA_TYPE = URI.create("https://api.example.com/problems/unsupported-media-type");
     private static final URI CONFLICT = URI.create("https://api.example.com/problems/conflict");
@@ -101,6 +104,9 @@ public final class AdapterProblems {
     private static ErrorResponseException answer(int status, URI type, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(status), detail);
         problem.setType(type);
+        if (status == 400) {
+            problem.setTitle(INVALID_REQUEST_TITLE);
+        }
         return new ErrorResponseException(HttpStatusCode.valueOf(status), problem, null);
     }
 }
