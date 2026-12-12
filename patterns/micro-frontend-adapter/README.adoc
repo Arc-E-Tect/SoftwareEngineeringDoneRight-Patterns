@@ -14,6 +14,18 @@ Together, the adapters form the Frontend Anti-Corruption Layer.
 
 This pattern's reference implementation shows the pattern with one adapter; link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[the Micro-Frontend Adapter framework ↗] shows how to make an adapter reusable across many, with its examples.
 
+== Reference implementation
+
+The reference implementation is the adapter between the family-ties micro-frontend, whose contract uses Dutch member names, and the family-ties microservice, whose contract uses English ones.
+
+[cols="2,5",options="header"]
+|===
+|Project |What it is
+
+|link:reference-implementation/README.adoc[`reference-implementation` →]
+|The adapter, in Spring Boot, following Hexagonal Architecture: it forwards the micro-frontend's requests to the microservice and translates between the two contracts in both directions.
+|===
+
 [WARNING]
 ====
 The reference implementation deliberately omits security and must not be used as-is in production; link:../../README.adoc[the repository README →] explains why.

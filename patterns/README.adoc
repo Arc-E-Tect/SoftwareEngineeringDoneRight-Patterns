@@ -29,7 +29,7 @@ Every pattern has its own folder, with a `README.adoc` that introduces it, the p
 
 |link:micro-frontend-adapter/README.adoc[Micro-Frontend Adapter →]
 |To follow
-|To follow
+|link:micro-frontend-adapter/reference-implementation/README.adoc[`reference-implementation` →]
 |===
 
 == Adding a pattern

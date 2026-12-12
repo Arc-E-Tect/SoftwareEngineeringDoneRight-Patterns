@@ -74,6 +74,10 @@ Every project builds, tests and runs on its own.
 |Domain Validation API
 |The reusable asynchronous execution of validations, as a Spring Boot starter.
 
+|link:patterns/micro-frontend-adapter/reference-implementation/README.adoc[`micro-frontend-adapter-reference-implementation` →]
+|Micro-Frontend Adapter
+|The adapter between the family-ties micro-frontend and microservice, translating between their Dutch and English contracts, in Spring Boot, following Hexagonal Architecture.
+
 |link:api/README.adoc[`api` →]
 |Every pattern
 |The API specifications of the patterns, as an API-Only specification library with one target per pattern.

@@ -1,0 +1,175 @@
+/*
+ * Micro-Frontend Adapter reference implementation: the adapter between the family-ties micro-frontend
+ * and the family-ties microservice.
+ * The version comes from gradle.properties; CI replaces it with the calculated next version.
+ */
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    id 'java'
+    id 'jacoco'
+    alias(libs.plugins.spring.boot.sedr)
+    alias(libs.plugins.pitest.sedr)
+    alias(libs.plugins.architecture.validator.sedr)
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+// The Spring Boot BOM as a Gradle platform, in every configuration that takes a managed dependency.
+// Not the dependency-management plugin: it turns every version a build declares into a managed one.
+def springBootBom = dependencies.platform(SpringBootPlugin.BOM_COORDINATES)
+
+dependencies {
+    implementation springBootBom
+    implementation libs.spring.boot.starter.webmvc.sedr
+}
+
+testing {
+    suites {
+        // Unit tests: one class at a time, everything outside it mocked; never a Spring context.
+        test {
+            useJUnitJupiter(libs.versions.junit.sedr.get())
+            dependencies {
+                implementation springBootBom
+                // For the one static call a unit test cannot avoid otherwise: SpringApplication.run.
+                implementation libs.mockito.core.sedr
+            }
+        }
+
+        // Component tests: the use case with the translation and the HTTP client, against a microservice
+        // in WireMock; never a Spring context.
+        testComponent(JvmTestSuite) {
+            useJUnitJupiter(libs.versions.junit.sedr.get())
+            dependencies {
+                implementation project()
+            }
+            targets.configureEach {
+                testTask.configure {
+                    shouldRunAfter(test)
+                }
+            }
+        }
+
+        // System tests: Cucumber features that play the micro-frontend, against the adapter on a random port
+        // and a microservice in WireMock.
+        testSystem(JvmTestSuite) {
+            useJUnitJupiter(libs.versions.junit.sedr.get())
+            dependencies {
+                implementation project()
+            }
+            targets.configureEach {
+                testTask.configure {
+                    shouldRunAfter(testComponent)
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn testing.suites.testComponent, testing.suites.testSystem
+}
+
+// Mockito instruments classes with its own agent, attached at start-up rather than at run time,
+// which the JDK warns about and will refuse.
+configurations {
+    mockitoAgent
+}
+
+dependencies {
+    mockitoAgent springBootBom
+    mockitoAgent(libs.mockito.core.sedr) {
+        transitive = false
+    }
+}
+
+def mockitoAgentPath = configurations.mockitoAgent.elements.map { it.first().asFile.absolutePath }
+
+tasks.named('test', Test) {
+    jvmArgumentProviders.add(new MockitoAgent(path: mockitoAgentPath))
+}
+
+class MockitoAgent implements CommandLineArgumentProvider {
+    @Internal
+    Provider<String> path
+
+    @Override
+    Iterable<String> asArguments() {
+        ["-javaagent:${path.get()}".toString()]
+    }
+}
+
+// Coverage: 100% of the project's own code, measured on the unit tests alone; nothing is excluded.
+tasks.named('test') {
+    finalizedBy 'jacocoTestReport'
+}
+
+tasks.named('jacocoTestReport') {
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    violationRules {
+        rule {
+            ['INSTRUCTION', 'BRANCH', 'LINE', 'METHOD', 'CLASS'].each { measured ->
+                limit {
+                    counter = measured
+                    minimum = 1.0
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'jacocoTestCoverageVerification'
+}
+
+// Mutation testing: every mutant of the project's own code must be killed by a unit test, so that a
+// test which runs code without checking its result fails the build. Coverage shows what the unit tests
+// run; the mutation score shows what they verify.
+pitest {
+    pitestVersion = libs.versions.pitest.sedr.get()
+    junit5PluginVersion = libs.versions.pitest.junit5.sedr.get()
+    targetClasses = ['com.arc_e_tect.familyties.mfa.*']
+    jvmArgs = mockitoAgentPath.map { ["-javaagent:${it}".toString()] }
+    testSourceSets = [sourceSets.test]
+    mutators = ['STRONGER']
+    mutationThreshold = 100
+    // Off only so that the empty skeleton builds; on again with the first production class.
+    failWhenNoMutations = false
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
+}
+
+tasks.named('check') {
+    dependsOn 'pitest'
+}
+
+// Architecture: the Architecture Validator's built-in Hexagonal rules and the Spring rule pack.
+architectureValidator {
+    basePackage = 'com.arc_e_tect.familyties.mfa'
+    junitVersion = libs.versions.junit.sedr.get()
+    hexagonalArchitecture {
+        namingConventionsEnabled = true
+    }
+}
+
+dependencies {
+    testArchitectureImplementation libs.hexagonal.spring.rules.sedr
+}
+
+tasks.named('check') {
+    dependsOn 'testArchitecture'
+}

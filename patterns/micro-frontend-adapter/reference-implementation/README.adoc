@@ -1,0 +1,68 @@
+= Micro-Frontend Adapter: reference implementation
+:toc: left
+:toc-title: Contents
+:toclevels: 2
+:icons: font
+:source-highlighter: rouge
+
+[NOTE]
+.Where the links in this document go
+====
+`↗` leads to an external site, `→` to another file in this repository, and `§` to a section of this same file.
+====
+
+[WARNING]
+.Not production software
+====
+This is a reference implementation of the link:../README.adoc[Micro-Frontend Adapter pattern →].
+It deliberately omits security: there is no authentication, no authorisation, no transport security, no secrets handling and no hardening of the runtime.
+Do not use it as-is in production.
+====
+
+The adapter between the family-ties micro-frontend and the family-ties microservice.
+The micro-frontend's contract uses Dutch member names and the microservice's uses English ones; the adapter translates between them in both directions, as one part of the Frontend Anti-Corruption Layer.
+It is a Spring Boot service that follows Hexagonal Architecture.
+
+This project shows the pattern with one adapter; link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[`sedr-micro-frontend-adapter-framework` ↗] shows how to make an adapter reusable across many, with its examples.
+This project is derived from that repository's payload-shaping example at commit link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework/tree/67e0d7c790adfdc0e41ef223e5537b154617f260[`67e0d7c790adfdc0e41ef223e5537b154617f260` ↗], with the improvements that link:../../../docs/code-review/code-review-mfa-source-2026-12-12.adoc[the review of that source →] led to.
+
+[NOTE]
+====
+The implementation is being built test-first, one slice at a time: so far the project's build, test suites and quality gates.
+====
+
+== Build and test
+
+Requirements: Java 25.
+The Gradle wrapper downloads Gradle itself, and the build provisions the Java toolchain when it is missing.
+
+[source,console]
+----
+./gradlew build
+----
+
+`build` runs every test suite, the coverage gate, the mutation gate and the architecture rules:
+
+[cols="1,3",options="header"]
+|===
+|Suite |What it covers
+
+|`test`
+|Unit tests: one class at a time, everything outside it mocked, no Spring context.
+They carry both quality gates: 100% coverage of the project's own code, and a 100% mutation score with PIT, so every behaviour is verified and not just run.
+
+|`testComponent`
+|Component tests: the use case with the translation and the HTTP client, against a microservice in WireMock, no Spring context.
+
+|`testSystem`
+|System tests: Cucumber features that play the micro-frontend, against the adapter on a random port and a microservice in WireMock.
+
+|`testArchitecture`
+|Architecture tests from the https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle[Architecture Validator ↗]: its built-in Hexagonal rules and the Spring rule pack.
+Their reports are in `build/reports/architecture-validator`.
+|===
+
+== Versioning
+
+The version is in `gradle.properties`.
+The CI build calculates the next version with semantic-release from the commits that touch this project, and builds with it; no version is released or published.
