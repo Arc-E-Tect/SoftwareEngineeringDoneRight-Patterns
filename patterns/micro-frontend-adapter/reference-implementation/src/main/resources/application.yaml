@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: family-ties-mfa
+  mvc:
+    # The adapter's own problems are answered as RFC 9457 Problem Details, application/problem+json.
+    problemdetails:
+      enabled: true
+
+familyties:
+  mfa:
+    # The family-ties microservice, on the local address its contract declares.
+    microservice:
+      base-url: http://localhost:8081

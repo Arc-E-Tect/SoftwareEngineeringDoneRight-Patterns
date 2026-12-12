@@ -724,4 +724,21 @@ The micro-frontend's contract follows: its identifiers are UUIDs, its added rela
 
 |2026-12-12
 |Both contracts declare `409 Conflict` for adding a person or a relationship that already exists, or a relationship that breaks one of the microservice's limits, as the microservice answers it.
+
+|2026-12-13
+|The pass-through keeps the source's names where they fit this repository's shapes: the inbound port `HandleRequestUseCase` with `HandleRequestCommand` and the sealed `HandleRequestResult`, whose records are `Answered` and `Unreachable`; the domain model's `ProxiedRequest` and `ProxiedResponse`; the domain service `HandleRequestService`; and the outbound port `Microservice`, which answers a sealed `MicroserviceAnswer` (MFA-SRC-006).
+The adapters are `MicroFrontendController` with `AdapterProblems`, and `MicroserviceRestClient`; the timeout and the translation add records to the sealed types.
+
+|2026-12-13
+|The header allow list is domain model, `HeaderAllowList`, which the domain service applies in both directions: a request carries `Content-Type` and `Accept`, a response `Content-Type`, and the adapters copy every header in and out unchanged (MFA-SRC-007).
+
+|2026-12-13
+|The controller accepts `/v1/familiebanden` and everything under it, whatever the method, so a request outside the contract never reaches the microservice; routing narrows this to the contract's operations.
+
+|2026-12-13
+|The pass-through brings the component tests, against a microservice in WireMock, and the first Cucumber feature; the feature checks statuses and headers, not bodies, because the translation turns the microservice's errors into Problem Details.
+
+|2026-12-13
+|The Architecture Validator's built-in rules forbid the configuration from knowing an adapter, and the Spring rule pack forbids anything outside the configuration from depending on a `@ConfigurationProperties` class.
+So the configuration reads `MicroserviceProperties` and offers a `RestClient` bean at the microservice's base URL, which leaves the encoded paths it is given as they are, and `MicroserviceRestClient` is a component that takes it; neither rule is disabled.
 |===

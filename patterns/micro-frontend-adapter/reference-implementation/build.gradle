@@ -30,6 +30,7 @@ def springBootBom = dependencies.platform(SpringBootPlugin.BOM_COORDINATES)
 dependencies {
     implementation springBootBom
     implementation libs.spring.boot.starter.webmvc.sedr
+    implementation libs.spring.boot.starter.restclient.sedr
 }
 
 testing {

@@ -28,8 +28,28 @@ This project is derived from that repository's payload-shaping example at commit
 
 [NOTE]
 ====
-The implementation is being built test-first, one slice at a time: so far the project's build, test suites and quality gates.
+The implementation is being built test-first, one slice at a time.
+So far it passes every request under `/v1/familiebanden` through to the microservice, path and body unchanged, and answers with the status the microservice answers; routing to the microservice's paths and the translation are still to come.
 ====
+
+== What it does
+
+The adapter forwards every request under `/v1/familiebanden`, whatever its method, to the microservice, and answers the micro-frontend with what the microservice answers, its status included.
+
+* Only the headers the contract declares cross the adapter: a request carries its `Content-Type` and `Accept`, and a response its `Content-Type`.
+The HTTP client sets `Host` and `Content-Length` itself.
+* A microservice that cannot be reached is answered `502`, with the contract's bad-gateway problem as RFC 9457 Problem Details.
+
+== Configuration
+
+[cols="2,1,3",options="header"]
+|===
+|Setting |Default |What it is
+
+|`familyties.mfa.microservice.base-url`
+|`http://localhost:8081`
+|The base URL of the family-ties microservice, without a trailing slash: the local address its contract declares.
+|===
 
 == Build and test
 
@@ -52,7 +72,7 @@ The Gradle wrapper downloads Gradle itself, and the build provisions the Java to
 They carry both quality gates: 100% coverage of the project's own code, and a 100% mutation score with PIT, so every behaviour is verified and not just run.
 
 |`testComponent`
-|Component tests: the use case with the translation and the HTTP client, against a microservice in WireMock, no Spring context.
+|Component tests: the use case with the HTTP client, against a microservice in WireMock, no Spring context.
 
 |`testSystem`
 |System tests: Cucumber features that play the micro-frontend, against the adapter on a random port and a microservice in WireMock.
