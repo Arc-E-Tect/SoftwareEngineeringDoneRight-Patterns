@@ -23,6 +23,9 @@ get:
               $ref: '../../components/familiebanden/examples/PersonenV1.yaml'
     '400':
       description: The request breaks the contract.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -32,6 +35,9 @@ get:
               $ref: '../../components/familiebanden/examples/OngeldigVerzoekProbleemV1.yaml'
     '404':
       description: No person has this last name, or none is related this way.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -42,6 +48,8 @@ get:
     '405':
       description: The path does not offer the request's method; `Allow` names the methods it does.
       headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
         Allow:
           description: The methods this path offers.
           schema:
@@ -56,6 +64,9 @@ get:
               $ref: '../../components/familiebanden/examples/NietToegestaneMethodeProbleemV1.yaml'
     '406':
       description: The request's `Accept` header admits neither `application/json` nor `application/problem+json`.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -65,6 +76,9 @@ get:
               $ref: '../../components/familiebanden/examples/NietAcceptabelProbleemV1.yaml'
     '500':
       description: The microservice failed unexpectedly.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -74,6 +88,9 @@ get:
               $ref: '../../components/familiebanden/examples/InterneFoutProbleemV1.yaml'
     '502':
       description: The microservice could not be reached, or answered something the adapter cannot translate.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -83,6 +100,9 @@ get:
               $ref: '../../components/familiebanden/examples/SlechteGatewayProbleemV1.yaml'
     '504':
       description: The microservice did not answer in time.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:

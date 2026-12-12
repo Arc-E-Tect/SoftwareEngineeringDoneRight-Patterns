@@ -779,4 +779,8 @@ A status the contract declares no type for keeps its status, with the generic `a
 
 |2026-12-13
 |The detail of a problem for the microservice's error is the microservice's own message below `500`, read from either of its two error bodies, and a fixed text when it has none, such as the bodiless `404`; from `500` it is always a fixed text, so that nothing of the microservice's insides reaches the micro-frontend.
+
+|2026-12-13
+|Every problem the adapter answers carries `Cache-Control: no-store`, as in Domain Validation: some error statuses, such as `404` and `405`, may be cached by default, and a cached `404` would hide a person added since, while the bodies can name persons.
+The micro-frontend's contract declares the header on every problem response; the target stays at version 0.0.1, as it has not been on `main` yet, and its entry in `apionly.lock` was deleted to re-lock it deliberately.
 |===

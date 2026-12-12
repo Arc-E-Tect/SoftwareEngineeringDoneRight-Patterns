@@ -11,4 +11,4 @@ sha256 0d29f1e0d7a68f49f0352e93d669e6110586caedc13c1d743eeb4e69770b3c61 openapi.
 target micro-frontend-adapter
 version 0.0.1
 channel file
-sha256 5402a2f410c7233433fc35a6fa527db6d6fdb8215a967ed81d509da39dfd3bc9 openapi.yaml
+sha256 fe055081d9cfd0d37210e85ac2bec35e8a9884cacc993fb03fc3fd381719cb83 openapi.yaml

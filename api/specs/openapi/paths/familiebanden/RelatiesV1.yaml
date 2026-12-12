@@ -27,6 +27,9 @@ post:
               $ref: '../../components/familiebanden/examples/RelatieV1.yaml'
     '400':
       description: The request breaks the contract.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -36,6 +39,9 @@ post:
               $ref: '../../components/familiebanden/examples/OngeldigVerzoekProbleemV1.yaml'
     '404':
       description: One of the persons does not exist.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -46,6 +52,8 @@ post:
     '405':
       description: The path does not offer the request's method; `Allow` names the methods it does.
       headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
         Allow:
           description: The methods this path offers.
           schema:
@@ -60,6 +68,9 @@ post:
               $ref: '../../components/familiebanden/examples/NietToegestaneMethodeProbleemV1.yaml'
     '406':
       description: The request's `Accept` header admits neither `application/json` nor `application/problem+json`.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -69,6 +80,9 @@ post:
               $ref: '../../components/familiebanden/examples/NietAcceptabelProbleemV1.yaml'
     '409':
       description: The relationship already exists, or would give a person more than two parents, more than four grandparents, or a second spouse.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -78,6 +92,9 @@ post:
               $ref: '../../components/familiebanden/examples/ConflictProbleemV1.yaml'
     '415':
       description: The request body is not `application/json`.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -87,6 +104,9 @@ post:
               $ref: '../../components/familiebanden/examples/NietOndersteundMediatypeProbleemV1.yaml'
     '500':
       description: The microservice failed unexpectedly.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -96,6 +116,9 @@ post:
               $ref: '../../components/familiebanden/examples/InterneFoutProbleemV1.yaml'
     '502':
       description: The microservice could not be reached, or answered something the adapter cannot translate.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
@@ -105,6 +128,9 @@ post:
               $ref: '../../components/familiebanden/examples/SlechteGatewayProbleemV1.yaml'
     '504':
       description: The microservice did not answer in time.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
       content:
         application/problem+json:
           schema:
