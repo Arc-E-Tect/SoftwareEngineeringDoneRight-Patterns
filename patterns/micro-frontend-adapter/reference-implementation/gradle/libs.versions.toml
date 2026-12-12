@@ -15,6 +15,8 @@ cucumber-sedr = "8.1.0"
 wiremock-sedr = "3.13.2"
 api-only-subscriber-sedr = "0.4.7"
 openapi-generator-sedr = "7.28.0"
+api-only-transcriberj-sedr = "0.21.2"
+api-only-transcriberj-restdocs-sedr = "0.5.2"
 
 [libraries]
 
@@ -30,6 +32,9 @@ spring-test-sedr = { module = "org.springframework:spring-test" }
 hamcrest-sedr = { module = "org.hamcrest:hamcrest" }
 junit-platform-suite-sedr = { module = "org.junit.platform:junit-platform-suite" }
 
+spring-restdocs-webtestclient-sedr = { module = "org.springframework.restdocs:spring-restdocs-webtestclient" }
+api-only-transcriberj-restdocs-sedr = { module = "com.arc-e-tect:api-only-transcriberj-restdocs", version.ref = "api-only-transcriberj-restdocs-sedr" }
+
 wiremock-standalone-sedr = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock-sedr" }
 
 cucumber-java-sedr = { module = "io.cucumber:cucumber-java", version.ref = "cucumber-sedr" }
@@ -42,4 +47,5 @@ pitest-sedr = { id = "info.solidsoft.pitest", version.ref = "pitest-plugin-sedr"
 architecture-validator-sedr = { id = "com.arc-e-tect.architecture-validator", version.ref = "architecture-validator-sedr" }
 spring-boot-sedr = { id = "org.springframework.boot", version.ref = "spring-boot-sedr" }
 api-only-subscriber-sedr = { id = "com.arc-e-tect.api-only-subscriber", version.ref = "api-only-subscriber-sedr" }
+api-only-transcriberj-sedr = { id = "com.arc-e-tect.api-only-transcriberj", version.ref = "api-only-transcriberj-sedr" }
 openapi-generator-sedr = { id = "org.openapi.generator", version.ref = "openapi-generator-sedr" }
