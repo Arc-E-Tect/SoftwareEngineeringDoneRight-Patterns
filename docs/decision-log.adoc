@@ -632,6 +632,15 @@ The Gradle project is `micro-frontend-adapter-reference-implementation`, in grou
 |Package root `com.arc_e_tect.familyties.mfa`: the bounded context the adapter belongs to, the family ties of the microservice behind it, followed by `mfa`, so the package shows that an adapter serves one bounded context.
 
 |2026-12-12
+|The pattern is built in this order, each step as commits on the one branch: the pattern folder and the indexes; the project skeleton; the API specifications, before the slices that implement them, as for Domain Validation; a request passed through unchanged; routing; the translation; the timeout and fallback; the release configuration; and the finish, with the single pull request.
+Security has no step, as the reference implementation has none.
+
+|2026-12-12
+|The pattern document, `micro-frontend-adapter-pattern.adoc`, is the Substack article version of the pattern, which is not published yet; the whitepaper is not used for it.
+It is stored as received first, and every change these decisions require is then proposed as a diff for approval, as for Domain Validation's document.
+Until the article is in, the pattern's README and the indexes do not link to the document, and the build goes on without it.
+
+|2026-12-12
 |Test suites: `test` (unit) with one assertion per test and 100% JaCoCo and 100% PIT, without exclusions; `testComponent`, the use case with the translation and the HTTP client against a microservice in WireMock; `testSystem`, Cucumber features that play the micro-frontend, against the adapter on a random port and a microservice in WireMock; and `testArchitecture` (code review finding MFA-SRC-011).
 `testContract` exists only if the adapter's API specification becomes a target of the shared `api/` library, which is decided when that slice is reached.
 

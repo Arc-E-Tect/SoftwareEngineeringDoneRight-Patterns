@@ -26,6 +26,10 @@ Every pattern has its own folder, with a `README.adoc` that introduces it, the p
 |link:domain-validation-api/README.adoc[Domain Validation API →]
 |link:domain-validation-api/domain-validation-api-pattern.adoc[`domain-validation-api-pattern.adoc` →]
 |link:domain-validation-api/reference-implementation/README.adoc[`reference-implementation` →], with link:domain-validation-api/validation-execution/README.adoc[`validation-execution` →]
+
+|link:micro-frontend-adapter/README.adoc[Micro-Frontend Adapter →]
+|To follow
+|To follow
 |===
 
 == Adding a pattern

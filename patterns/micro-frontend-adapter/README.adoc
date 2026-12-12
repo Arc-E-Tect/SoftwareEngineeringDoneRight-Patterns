@@ -1,0 +1,20 @@
+= Micro-Frontend Adapter
+:icons: font
+
+[NOTE]
+.Where the links in this document go
+====
+`↗` leads to an external site, `→` to another file in this repository, and `§` to a section of this same file.
+====
+
+The Micro-Frontend Adapter (MFA) is the boundary between one micro-frontend and the one microservice behind it.
+Each micro-frontend has exactly one adapter, each adapter serves exactly one micro-frontend and talks to exactly one microservice, and a microservice can have an adapter for each channel.
+The adapter handles boundary concerns only, translating between the two contracts and keeping the micro-frontend's contract stable; it applies no domain logic, aggregates nothing and builds no view models.
+Together, the adapters form the Frontend Anti-Corruption Layer.
+
+This pattern's reference implementation shows the pattern with one adapter; link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[the Micro-Frontend Adapter framework ↗] shows how to make an adapter reusable across many, with its examples.
+
+[WARNING]
+====
+The reference implementation deliberately omits security and must not be used as-is in production; link:../../README.adoc[the repository README →] explains why.
+====
