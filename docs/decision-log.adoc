@@ -745,4 +745,10 @@ So the configuration reads `MicroserviceProperties` and offers a `RestClient` be
 |2026-12-13
 |A request that matches no operation is answered by the adapter itself, without asking the microservice: `404` with the not-found problem for a path the contract does not have, and `405` with the new method-not-allowed problem and an `Allow` header for a path that does not offer the request's method.
 The micro-frontend's contract declares `405` on every operation, the one place OpenAPI can declare it, which also keeps its problem type reachable; the target stays at version 0.0.1, as it has not been on `main` yet.
+
+|2026-12-13
+|The routes are code, `FamilyTiesRoutes` in the domain model, beside the per-operation translation they go with, rather than configuration; the `RoutingStrategy` extension point has one implementation, `PathTemplateRoutingStrategy`, which matches a method and a path template, as the source's prefix mapping cannot route `/relaties/{soort}/achternamen/{achternaam}` (MFA-SRC-008).
+
+|2026-12-13
+|A route renames the query parameters its operation declares, with their values unchanged, and drops any other, as the header allow list does.
 |===

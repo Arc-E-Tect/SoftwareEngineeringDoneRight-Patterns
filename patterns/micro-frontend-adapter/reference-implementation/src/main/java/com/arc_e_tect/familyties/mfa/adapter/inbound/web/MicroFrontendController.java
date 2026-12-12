@@ -40,6 +40,8 @@ public class MicroFrontendController {
                     .headers(headers -> answered.headers().forEach(headers::addAll))
                     .body(answered.body());
             case HandleRequestResult.Unreachable() -> throw AdapterProblems.badGateway();
+            case HandleRequestResult.NotFound() -> throw AdapterProblems.notFound();
+            case HandleRequestResult.MethodNotAllowed(var allowed) -> throw AdapterProblems.methodNotAllowed(request.getMethod(), allowed);
         };
     }
 

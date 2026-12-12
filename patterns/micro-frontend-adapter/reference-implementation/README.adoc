@@ -29,16 +29,40 @@ This project is derived from that repository's payload-shaping example at commit
 [NOTE]
 ====
 The implementation is being built test-first, one slice at a time.
-So far it passes every request under `/v1/familiebanden` through to the microservice, path and body unchanged, and answers with the status the microservice answers; routing to the microservice's paths and the translation are still to come.
+So far it routes every operation of the contract to the microservice's, with the body unchanged, and answers with the status the microservice answers; the translation of the bodies is still to come.
 ====
 
 == What it does
 
-The adapter forwards every request under `/v1/familiebanden`, whatever its method, to the microservice, and answers the micro-frontend with what the microservice answers, its status included.
+The adapter routes each request of the micro-frontend to the microservice's operation, and answers the micro-frontend with what the microservice answers, its status included.
 
+[cols="2,3",options="header"]
+|===
+|The micro-frontend asks |The adapter asks the microservice
+
+|`POST /v1/familiebanden`
+|`POST /v1/familyties`
+
+|`GET /v1/familiebanden/achternamen/{achternaam}?pagina&grootte`
+|`GET /v1/familyties/lastnames/{lastName}?page&size`
+
+|`DELETE /v1/familiebanden/achternamen/{achternaam}?voornaam`
+|`DELETE /v1/familyties/lastnames/{lastName}?firstname`
+
+|`POST /v1/familiebanden/relaties`
+|`POST /v1/familyties/relationships`
+
+|`GET /v1/familiebanden/relaties/{soort}/achternamen/{achternaam}`
+|`GET /v1/familyties/relationships/{type}/lastnames/{lastName}`
+|===
+
+* Path values pass unchanged, still encoded.
+A query parameter the operation does not declare is dropped.
 * Only the headers the contract declares cross the adapter: a request carries its `Content-Type` and `Accept`, and a response its `Content-Type`.
 The HTTP client sets `Host` and `Content-Length` itself.
-* A microservice that cannot be reached is answered `502`, with the contract's bad-gateway problem as RFC 9457 Problem Details.
+* A request that matches no operation is answered by the adapter, without asking the microservice: `404` for a path the contract does not have, and `405` with `Allow` for a method the path does not offer.
+* A microservice that cannot be reached is answered `502`.
+* The adapter's own answers carry the contract's problem types as RFC 9457 Problem Details.
 
 == Configuration
 
