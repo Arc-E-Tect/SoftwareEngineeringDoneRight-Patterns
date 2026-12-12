@@ -1,0 +1,608 @@
+= Code Review: Micro-Frontend Adapter source
+:toc: left
+:toc-title: Contents
+:toclevels: 3
+:icons: font
+:src: https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework/blob/67e0d7c790adfdc0e41ef223e5537b154617f260
+:ex: {src}/examples/mfa-example-payload-shaping
+:j: {ex}/mfa/src/main/java/com/arc_e_tect/examples/mfeadapter
+
+[NOTE]
+.Where the links in this document go
+====
+`↗` leads to an external site, `→` to another file in this repository, and `§` to a section of this same file.
+Every link into the source repository points at the reviewed commit, so its line numbers stay valid.
+====
+
+This review covers the code that the Micro-Frontend Adapter (MFA) reference implementation will be derived from: the payload-shaping example of the source repository and the parts of its framework that the example uses.
+It reviews code outside this repository, so that the improvements accepted here are built into the new project rather than copied and fixed later.
+It judges the code as the basis of a reference implementation of a pattern, which exists to show the pattern clearly and correctly, not to run in production.
+
+== Review identity
+
+[cols="1,3",options="header"]
+|===
+|Field |Value
+
+|Review date
+|2026-12-12
+
+|Subject
+|The MFA source, not this repository: link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[`Arc-E-Tect/sedr-micro-frontend-adapter-framework` ↗] at commit `67e0d7c790adfdc0e41ef223e5537b154617f260` (`main`, 2026-10-04).
+
+|Primary scope
+|`examples/mfa-example-payload-shaping/mfa` (production code, tests, build and configuration), `examples/mfa-example-payload-shaping/openapi`, the example's README, and the framework documentation in `mfe-adapter/docs` as far as the example relies on it.
+The framework in `mfe-adapter/src` was compared with the example's copy of it, which differs only in `@Profile` annotations and formatting.
+
+|Out of scope
+|The Angular micro-frontends, the family-ties microservice and its copy in the example, the other three examples, and the source repository's workflows and release scripts, as the replication brief excludes them.
+
+|Review prompt
+|link:code-review-prompt.adoc[`docs/code-review/code-review-prompt.adoc` →], version 2, blob `934cf7947c7e026b027d27ebaabd750db8b16aae`; the working copy was identical to that blob.
+
+|Prompt inputs
+a|
+----
+PROMPT_FILE: docs/code-review/code-review-prompt.adoc
+PROJECT_CONTEXT: The payload-shaping example of the MFA framework, as the basis of a
+  reference implementation of the MFA pattern in this repository. Judge every finding
+  by what a reference implementation needs: show the pattern clearly and correctly,
+  not run in production. Give each finding its effort and whether to do it in the new
+  project or not at all; classify production-only concerns as not applicable.
+REVIEW_SCOPE: Arc-E-Tect/sedr-micro-frontend-adapter-framework at 67e0d7c:
+  examples/mfa-example-payload-shaping (mfa, openapi, README) and mfe-adapter/docs.
+BASELINE_REPORT: NONE
+OUTPUT_REPORT: docs/code-review/code-review-mfa-source-2026-12-12.adoc
+REPORT_FORMAT: AsciiDoc
+----
+|===
+
+== Executive summary
+
+The example works: it builds, its 118 unit tests pass, and run against a stub microservice it translates Dutch field names to English and back, nested objects included.
+It keeps the 1:1:1 rule: one microservice behind one base URL, no aggregation, and no view models.
+
+As the basis of a reference implementation it has two defects that a reader would copy.
+An error status from the microservice reaches the micro-frontend as `502 Bad Gateway`, so the adapter does not stabilise the very contract it exists to protect (<<mfa-src-001>>); and its own error body breaks its own published contract (<<mfa-src-002>>).
+Its translation renames keys by one global table over untyped maps, and lets a body it cannot translate through untranslated (<<mfa-src-003>>).
+
+Its hexagonal structure is weaker than its documentation claims: the domain depends on infrastructure and on Jackson, and the application service on Spring (<<mfa-src-004>>).
+The `RequestValidator` extension point invites the domain logic the pattern forbids (<<mfa-src-005>>).
+The tests are unit tests only, with mocks where the defects live, and the build is behind on every version (<<mfa-src-011>>, <<mfa-src-012>>).
+
+Most findings are fixed by building the new project the way this repository builds projects; they are listed so that the improvement is a decision, not an accident.
+Four findings depend on decision points of the replication brief: route mapping (<<mfa-src-008>>), dependency upgrades that change behaviour (<<mfa-src-012>>, <<mfa-src-013>>) and security (<<mfa-src-016>>).
+
+== Scope and method
+
+The review read this repository's README, patterns index, decision log, review index and review prompt, and the whitepaper _The Micro-Frontend Adapter (MFA) Pattern_ v1.1, which the replication brief supplied.
+In the source it read the example's README and implementation instructions, the framework's architecture guide and its own MFA review guide (`mfe-adapter/docs/appendix-mfa-review-guide.adoc`), all production classes that the `payload-shaper` profile activates, the configuration, the build, the OpenAPI documents and the tests.
+
+The behaviour was checked by running it, not only by reading it: the example was exported from the reviewed commit with `git archive` into a scratch directory, built and tested there, and run against a stub microservice.
+The source clone itself was not built or changed.
+
+Each finding states its effort (small, medium or large) and a recommendation: *do it in the new project*, *do not do it*, or *decide* when it depends on a decision point of the replication brief.
+
+== Findings
+
+[[mfa-src-001]]
+=== MFA-SRC-001: An error from the microservice reaches the micro-frontend as `502`
+
+Severity:: P1 - The adapter breaks the contract it exists to stabilise.
+
+Status:: Open.
+
+Evidence:: `MicroserviceRestClientAdapter.forward` calls the microservice with `WebClient.retrieve().toEntity(byte[].class).block()` and no status handler (link:{j}/infrastructure/outbound/http/MicroserviceRestClientAdapter.java#L65-L85[`MicroserviceRestClientAdapter.java:65-85` ↗]).
+`retrieve()` turns every `4xx` and `5xx` into a `WebClientResponseException`, which the controller's catch-all handler answers with `502 bad_gateway` (link:{j}/infrastructure/inbound/web/MfeAdapterProxyController.java#L144-L151[`MfeAdapterProxyController.java:144-151` ↗]).
+The MFA's contract promises `404` for an unknown last name (link:{ex}/openapi/mfa-api.yaml#L64-L106[`mfa-api.yaml:64-106` ↗]).
+Run against a stub microservice that answers `404`, the MFA answered `502` with `"messages":["Upstream service error"]` and logged the request as an unexpected error (see <<validation>>).
+The adapter's unit test mocks the `WebClient`, so no test sends a real error status (link:{ex}/mfa/src/test/java/com/arc_e_tect/examples/mfeadapter/infrastructure/outbound/http/MicroserviceRestClientAdapterTest.java#L36-L200[`MicroserviceRestClientAdapterTest.java` ↗]).
+
+Why it is reported:: A `404`, `400` or `409` is part of the contract between the micro-frontend and the MFA, and `502` says that the gateway received an invalid response, which is not what happened (RFC 9110, section 15.6.3).
+The Frontend Anti-Corruption Layer exists to stabilise that contract; a reader who copies this adapter learns that the MFA hides the microservice's answers.
+
+Recommended improvement:: The outbound adapter returns the microservice's status, headers and body, whatever the status; `502` is kept for a microservice that cannot be reached or answers something that is not HTTP.
+The response translation then applies to error bodies as well, which the micro-frontend's contract has to describe.
+
+Why for a reference implementation:: Passing the microservice's answer on is the adapter's core behaviour; showing it wrong teaches the pattern wrong.
+
+Effort:: Small.
+
+Recommendation:: Do it in the new project, test-first, with a component test against a WireMock microservice that answers `404`.
+
+[[mfa-src-002]]
+=== MFA-SRC-002: The MFA's own error body breaks its own contract
+
+Severity:: P2 - The service answers a shape its contract does not describe.
+
+Status:: Open.
+
+Evidence:: `ErrorResponse` has `timestamp`, `status`, `error`, `messages` (a list) and `path` (link:{j}/infrastructure/inbound/web/dto/ErrorResponse.java#L15-L24[`ErrorResponse.java:15-24` ↗]).
+The contract's `ErrorResponse` has `status`, `error`, `message` (a string) and `path`, and no `timestamp` (link:{ex}/openapi/components/shared/ErrorResponse.yaml#L1-L15[`ErrorResponse.yaml` ↗]).
+The `401` without a session cookie is a third shape, written as a literal string (link:{j}/infrastructure/inbound/web/MfeAdapterProxyController.java#L78-L82[`MfeAdapterProxyController.java:78-82` ↗]).
+
+Why it is reported:: A client generated from the contract cannot read the errors the MFA sends.
+
+Recommended improvement:: The MFA answers its own problems as RFC 9457 Problem Details, declared in its contract, as the Domain Validation reference implementation does (decision log, _API_: Problem Details follow the reference API).
+Whether the contract is a target of the shared `api/` library is decision point 4 of the brief.
+
+Why for a reference implementation:: The MFA's contract is the thing the pattern protects; its own answers have to keep it.
+
+Effort:: Small.
+
+Recommendation:: Do it in the new project.
+
+[[mfa-src-003]]
+=== MFA-SRC-003: Translation by one global table lets untranslated bodies through
+
+Severity:: P2 - The anti-corruption layer can leak and can corrupt.
+
+Status:: Open.
+
+Evidence:: Both transformers rename keys by one table, at any depth, in any body, whatever the operation (link:{j}/domain/spi/DutchToEnglishRequestTransformer.java#L33-L43[`DutchToEnglishRequestTransformer.java:33-43` ↗], link:{j}/domain/spi/EnglishToDutchResponseTransformer.java#L37-L47[`EnglishToDutchResponseTransformer.java:37-47` ↗]).
+So any member called `type` becomes `soort`, including the `type` of an RFC 9457 problem once errors are passed on (<<mfa-src-001>>).
+The request side reads the body as a `Map` only: a top-level array fails to parse and an array inside an object is not entered, so both reach the microservice in Dutch; the response side handles both (link:{j}/domain/spi/DutchToEnglishRequestTransformer.java#L58-L93[`DutchToEnglishRequestTransformer.java:58-93` ↗]).
+A body that does not parse is forwarded unchanged in both directions (lines 75-78, and link:{j}/domain/spi/EnglishToDutchResponseTransformer.java#L87-L90[`EnglishToDutchResponseTransformer.java:87-90` ↗]).
+The response side decides between array and object with `new String(rawBody)`, in the platform's charset (line 67).
+The array cases were established by reading the code, not by running it.
+
+Why it is reported:: An anti-corruption layer that forwards what it cannot translate lets one bounded context's language into the other, which is what the pattern exists to prevent.
+
+Recommended improvement:: Translate per operation: each transformer says which operations it supports, by method and path, and maps the members of that operation's schema, arrays included.
+A request body the MFA cannot translate is refused with `400`, and a response it cannot translate is a `502`, each with Problem Details.
+
+Why for a reference implementation:: Per-operation mapping shows that the MFA owns two contracts and the mapping between them, which a global rename table hides.
+
+Effort:: Medium.
+
+Recommendation:: Do it in the new project.
+
+[[mfa-src-004]]
+=== MFA-SRC-004: The core depends on infrastructure, Spring and Jackson
+
+Severity:: P2 - The structure contradicts its documentation and the pattern's hexagonal symmetry.
+
+Status:: Open.
+
+Evidence:: The domain model imports an inbound web adapter's type (link:{j}/domain/model/ProxiedRequest.java#L3[`ProxiedRequest.java:3` ↗], `ApiKeyScope`).
+The routing strategies in the domain import the configuration properties (link:{j}/domain/spi/PathMappingRoutingStrategy.java#L4[`PathMappingRoutingStrategy.java:4` ↗] and `PrefixStrippingRoutingStrategy.java:4`).
+The transformers in the domain import Jackson (`DutchToEnglishRequestTransformer.java:4-5`).
+The application service is a Spring `@Service` that reads `MfeAdapterProperties` (link:{j}/application/service/MfeAdapterRequestApplicationService.java#L18-L39[`MfeAdapterRequestApplicationService.java:18-39` ↗]).
+The architecture guide states that "the domain and application layers are completely free of framework-specific annotations" (link:{src}/mfe-adapter/docs/architecture-guide.adoc#L146[`architecture-guide.adoc:146` ↗]).
+Nothing checks the structure: there is no architecture test.
+
+Why it is reported:: The whitepaper presents the MFA as a hexagonal adapter that mirrors the microservice's ports and adapters; a core that knows its adapters does not show that.
+
+Recommended improvement:: Use this repository's package layout (decision log, _Architecture_: the red-thread packages), under `com.arc_e_tect.familyties.mfa`, with the core free of Spring and Jackson, the JSON translation in an adapter, the wiring in `configuration`, and the Architecture Validator's hexagonal rules in `testArchitecture`.
+Where the translation's interfaces belong (an outbound port that the core drives, with the Dutch-English adapter behind it, is the recommended reading) is settled when the slice that needs them is built.
+
+Why for a reference implementation:: The structure is part of what the reference shows; an architecture test keeps it shown.
+
+Effort:: Medium, as part of building the project.
+
+Recommendation:: Do it in the new project.
+
+[[mfa-src-005]]
+=== MFA-SRC-005: The `RequestValidator` extension point invites domain logic
+
+Severity:: P2 - The code contradicts one of the pattern's non-responsibilities.
+
+Status:: Open.
+
+Evidence:: The `RequestValidator` SPI suggests "checking that a country code in the request body exists in the reference-data cache" and "enforcing business rules that are MFA-specific and not duplicated in the microservice" (link:{j}/domain/spi/RequestValidator.java#L6-L23[`RequestValidator.java:6-23` ↗]).
+The architecture guide describes it as a veto "based on payload content or business rules", fed by the reference-data cache.
+The whitepaper's MFA does not apply domain logic, and its responsibilities do not include validation beyond the boundary's own contract.
+The payload-shaping example registers no validator.
+
+Why it is reported:: A business rule in the MFA is the first step of the bloat the pattern is defined against.
+
+Recommended improvement:: Leave `RequestValidator` and the reference-data cache out of the reference implementation.
+The only validation the MFA performs is that a request keeps the micro-frontend's contract, which is part of the contract boundary; the pattern document says so.
+
+Why for a reference implementation:: Leaving the extension point out shows the non-responsibility; keeping it, even unused, suggests it belongs.
+
+Effort:: Small.
+
+Recommendation:: Do it in the new project, by leaving it out.
+
+[[mfa-src-006]]
+=== MFA-SRC-006: The inbound port takes and returns builder classes
+
+Severity:: P3 - The port does not follow this repository's rule for inbound ports.
+
+Status:: Open.
+
+Evidence:: `HandleRequestUseCase.handle` takes a `ProxiedRequest` and returns a `ProxiedResponse`, both classes with builders, and failures are exceptions (link:{j}/domain/port/inbound/HandleRequestUseCase.java#L24[`HandleRequestUseCase.java:24` ↗]).
+This repository's rule is a command record that checks its input, and a sealed result with one record per way the use case can end (decision log, _Architecture_).
+
+Why it is reported:: The ways a forwarded request can end (answered by the microservice, microservice unreachable, body not translatable) are hidden in exceptions and a catch-all handler, which is how <<mfa-src-001>> went unnoticed.
+
+Recommended improvement:: A command for the request to forward and a sealed result with a record per outcome, which the controller switches over; names are decided with the slice.
+
+Why for a reference implementation:: The sealed result makes the adapter's behaviour readable from its port.
+
+Effort:: Small.
+
+Recommendation:: Do it in the new project.
+
+[[mfa-src-007]]
+=== MFA-SRC-007: Every header of the micro-frontend reaches the microservice
+
+Severity:: P3 - The boundary forwards more than it decides to.
+
+Status:: Open.
+
+Evidence:: `isForwardableHeader` drops a fixed list of hop-by-hop and credential headers and forwards every other one (link:{j}/infrastructure/outbound/http/MicroserviceRestClientAdapter.java#L115-L126[`MicroserviceRestClientAdapter.java:115-126` ↗]).
+A captured forwarded request carried the micro-frontend's `Host: 127.0.0.1:18080` and `User-Agent` to the microservice (see <<validation>>).
+The forwarded `Content-Length` was correct for the translated body.
+
+Why it is reported:: An anti-corruption layer decides what crosses it; a deny list lets every header nobody thought of cross.
+
+Recommended improvement:: Forward an explicit allow list (`Content-Type`, `Accept`, and whatever the contract declares), and let the HTTP client set `Host`.
+
+Why for a reference implementation:: An allow list states the boundary in code; a deny list states only its known holes.
+
+Effort:: Small.
+
+Recommendation:: Do it in the new project.
+
+[[mfa-src-008]]
+=== MFA-SRC-008: Pass-through routing ties the MFA's paths to the microservice's
+
+Severity:: P3 - The code does not show the versioning strategy the pattern describes.
+
+Status:: Open.
+
+Evidence:: The example uses `PassThroughRoutingStrategy`, which forwards the path unchanged (link:{j}/domain/spi/PassThroughRoutingStrategy.java[`PassThroughRoutingStrategy.java` ↗]), so the MFA's `/v1/...` is the microservice's `/v1/...`.
+The whitepaper's versioning strategy has the MFA and the microservice version independently, with the MFA translating between versions.
+
+Why it is reported:: With pass-through paths a new microservice version is a new MFA version, which is the coupling the pattern removes.
+
+Recommended improvement:: Map the MFA's operations to the microservice's explicitly, per operation, which also serves <<mfa-src-003>>; or keep pass-through and describe the mapping in the pattern document only.
+This is decision point 5 of the brief, route mapping.
+
+Why for a reference implementation:: An explicit mapping makes the independence visible; whether it is worth its code is a choice.
+
+Effort:: Small to medium.
+
+Recommendation:: Decide at decision point 5; the explicit per-operation mapping is recommended.
+
+[[mfa-src-009]]
+=== MFA-SRC-009: No timeout and no fallback towards the microservice
+
+Severity:: P3 - A section of the whitepaper has no counterpart in the code.
+
+Status:: Open.
+
+Evidence:: The `WebClient` has no response timeout and the call blocks until the microservice answers (link:{j}/infrastructure/config/PayloadShaperWebClientConfiguration.java[`PayloadShaperWebClientConfiguration.java` ↗], `MicroserviceRestClientAdapter.java:85`).
+The whitepaper describes circuit breaking at the MFA boundary as natural, because the decision is one question: is this microservice available?
+
+Why it is reported:: The whitepaper names the MFA boundary as the place for per-capability resilience, and the code shows none of it.
+
+Recommended improvement:: A response timeout on the outbound client and a defined answer when the microservice does not answer in time or cannot be reached: `504` and `502` with Problem Details, as a sealed result's outcomes (<<mfa-src-006>>).
+A full circuit breaker, with a library, is described in the pattern document rather than built.
+
+Why for a reference implementation:: A timeout and a defined fallback show the one-question decision surface in a few lines; a library would show the library.
+
+Effort:: Medium.
+
+Recommendation:: Do the timeout and the fallback in the new project; describe the circuit breaker in the pattern document.
+
+[[mfa-src-010]]
+=== MFA-SRC-010: A reactive client blocked in a servlet application
+
+Severity:: P3 - An unneeded technology in the example.
+
+Status:: Open.
+
+Evidence:: The MFA is a servlet application that adds `spring-boot-starter-webflux` for `WebClient` (link:{ex}/mfa/build.gradle#L32[`build.gradle:32` ↗]) and blocks on every call (`MicroserviceRestClientAdapter.java:85`).
+
+Why it is reported:: Spring's synchronous `RestClient` does the same in a servlet application without the reactive stack (Spring Framework reference, _REST Clients_).
+
+Recommended improvement:: Use `RestClient`, with a status handler that does not throw (<<mfa-src-001>>).
+
+Why for a reference implementation:: Fewer technologies leave the pattern more visible.
+
+Effort:: Small.
+
+Recommendation:: Do it in the new project.
+
+[[mfa-src-011]]
+=== MFA-SRC-011: Unit tests only, with mocks where the defects live
+
+Severity:: P2 - The tests did not find MFA-SRC-001 and cannot find its kind.
+
+Status:: Open.
+
+Evidence:: The MFA has 118 unit tests in `src/test` and no other test suite.
+The controller and outbound adapter tests mock the servlet request and the `WebClient`, so no test sends a request through the MFA or receives a real status from a microservice.
+The context test asserts nothing (link:{ex}/mfa/src/test/java/com/arc_e_tect/examples/mfeadapter/MfeAdapterApplicationTest.java[`MfeAdapterApplicationTest.java` ↗]).
+The coverage gate is 100% of lines after excluding 22 class patterns, one of which, `ProxiedRequest$ProxiedRequestBuilder`, names a class that does not exist (link:{ex}/mfa/build.gradle#L73-L114[`build.gradle:73-114` ↗]); there is no mutation testing.
+Many tests make several assertions.
+The README claims "100 % JaCoCo line coverage" without mentioning the exclusions (link:{ex}/README.adoc#L114[`README.adoc:114` ↗]).
+
+Why it is reported:: Coverage of mocked collaborators says nothing about the boundary the MFA is.
+
+Recommended improvement:: This repository's taxonomy, as decided for the project: unit tests with one assertion each, 100% JaCoCo and 100% PIT without exclusions; `testComponent` running the use case with the translation and the HTTP client against a WireMock microservice; `testSystem` with Cucumber features that play the micro-frontend; `testArchitecture`.
+
+Why for a reference implementation:: The tests show how the pattern is verified at each level, which is half of what the reference teaches.
+
+Effort:: Large, as it is the build of the project.
+
+Recommendation:: Do it in the new project.
+
+[[mfa-src-012]]
+=== MFA-SRC-012: Every version is behind, and none is managed
+
+Severity:: P2 - The brief requires the latest stable versions, managed this repository's way.
+
+Status:: Open.
+
+Evidence:: The example builds with Java 21, Gradle 9.4.1 and Spring Boot 4.0.5, with versions and coordinates inline in `build.gradle`, no version catalog and no refreshVersions (link:{ex}/mfa/build.gradle#L1-L50[`build.gradle:1-50` ↗]).
+The wrapper pins no distribution checksum (link:{ex}/mfa/gradle/wrapper/gradle-wrapper.properties[`gradle-wrapper.properties` ↗]).
+The project is still called `vanilla-mfa`, after the example it was derived from (link:{ex}/mfa/settings.gradle#L8[`settings.gradle:8` ↗]).
+On 2026-12-12 the latest stable versions were Gradle 9.9.4, Spring Boot 4.2.0, the Architecture Validator 5.0.2 and its Spring rule pack 2.0.1; this repository's Domain Validation projects use Gradle 9.8.2, Spring Boot 4.1.2, the Architecture Validator 4.1.0 and the rule pack 1.0.5, and the decision log fixes Spring Boot at "the latest stable 4.1.x".
+
+Why it is reported:: The new project has to start current, and it cannot be current and consistent with the Domain Validation projects at the same time.
+
+Recommended improvement:: Java 25, refreshVersions with `gradle/libs.versions.toml`, `-sedr` aliases, an empty `versions.properties`, a wrapper with a checksum, and the project name decided in Phase 0.
+Take Spring Boot 4.2.0, Gradle 9.9.4, the Architecture Validator 5.0.2 and the rule pack 2.0.1, which supersedes the 4.1.x decision for this project; the Domain Validation projects follow with the dependency updater's next run.
+The alternative is to take the latest 4.1.x (4.1.3) and the versions Domain Validation uses, which keeps the repository on one set of versions but does not meet the brief.
+
+Why for a reference implementation:: A reference that starts behind teaches readers to start behind.
+
+Effort:: Small.
+
+Recommendation:: Decide: the latest versions everywhere are recommended, with a decision-log row that supersedes Spring Boot 4.1.x.
+
+[[mfa-src-013]]
+=== MFA-SRC-013: The transformers work around Jackson 3 with Jackson 2
+
+Severity:: P3 - A workaround that a current build does not need.
+
+Status:: Open.
+
+Evidence:: The build adds Jackson 2's `jackson-databind` (link:{ex}/mfa/build.gradle#L42[`build.gradle:42` ↗]) and `PayloadShapingConfiguration` registers a Jackson 2 `ObjectMapper` beside the Jackson 3 mapper Spring Boot 4 configures, because the transformers use the Jackson 2 API (link:{j}/infrastructure/config/PayloadShapingConfiguration.java#L22-L33[`PayloadShapingConfiguration.java:22-33` ↗]).
+
+Why it is reported:: Two JSON libraries with two configurations make the example harder to read, and the translated bodies are not written with the application's own JSON settings.
+
+Recommended improvement:: Use Jackson 3 and the mapper Spring Boot configures.
+The impact: the package becomes `tools.jackson`, Jackson 3's exceptions are unchecked, so the transformers' `catch (IOException e)` becomes a catch of `JacksonException` (or, with <<mfa-src-003>>, a refusal), and the transformers' tests change with them.
+This is decision point 7 of the brief.
+
+Why for a reference implementation:: The reference uses what the platform offers rather than carrying a workaround.
+
+Effort:: Small.
+
+Recommendation:: Decide at decision point 7: Jackson 3 is recommended.
+
+[[mfa-src-014]]
+=== MFA-SRC-014: Credentials and default credential values in configuration
+
+Severity:: P2 - The zero credentials policy forbids both.
+
+Status:: Open.
+
+Evidence:: `application-local.yml` holds a literal value for the OIDC client secret, `client-secret`, which this report does not repeat (link:{ex}/mfa/src/main/resources/application-local.yml#L27[`application-local.yml:27` ↗]).
+`application.yml` gives secret-like settings defaults, `${MFE_ADAPTER_OIDC_PROVIDER_CLIENT_SECRET:placeholder}` and the keystore and truststore passwords among them, and an empty data source password (link:{ex}/mfa/src/main/resources/application.yml#L10-L89[`application.yml:10-89` ↗]).
+
+Why it is reported:: link:../../ZERO_CREDENTIALS_POLICY.md[The zero credentials policy →] allows no credential in the repository, test credentials included, and no default for a credential.
+
+Recommended improvement:: Carry none of this configuration over.
+The source repository is not changed by this work; whether to fix it there is a separate decision, outside the brief.
+
+Why for a reference implementation:: The repository's policy applies to every file in it.
+
+Effort:: Small.
+
+Recommendation:: Do it in the new project, by taking over no credential configuration.
+
+[[mfa-src-015]]
+=== MFA-SRC-015: Documentation that the code does not bear out
+
+Severity:: P3 - Claims a reader cannot rely on.
+
+Status:: Open.
+
+Evidence:: The architecture guide's claim of a framework-free core (<<mfa-src-004>>), the README's unqualified coverage claim (<<mfa-src-011>>), the logging level set for `com.arc_e_tect.book.sedr.mfeadapter`, a package the example does not have (link:{ex}/mfa/src/main/resources/application.yml#L117[`application.yml:117` ↗]), and Java 21 as the prerequisite (link:{ex}/README.adoc#L36[`README.adoc:36` ↗]).
+
+Why it is reported:: A reference is read more than it is run.
+
+Recommended improvement:: The new project's README states what the build verifies and nothing else, and every setting names something that exists.
+
+Why for a reference implementation:: Trust in the reference is trust in its documentation.
+
+Effort:: Small.
+
+Recommendation:: Do it in the new project.
+
+[[mfa-src-016]]
+=== MFA-SRC-016: Security is disabled by stand-ins that stay in the core
+
+Severity:: P3 - Depends on decision point 1 of the brief.
+
+Status:: Open.
+
+Evidence:: Under the `payload-shaper` profile every session lookup answers a made-up anonymous session that never expires (link:{j}/infrastructure/outbound/persistence/adapter/PayloadShaperSessionStoreAdapter.java#L26-L32[`PayloadShaperSessionStoreAdapter.java:26-32` ↗]), the inner-token adapter returns `null`, and the API-key filter is a no-op without a validator.
+The application service still looks up the session and branches on whether the token swap is required, for every request (link:{j}/application/service/MfeAdapterRequestApplicationService.java#L70-L99[`MfeAdapterRequestApplicationService.java:70-99` ↗]).
+The whitepaper makes security part of the pattern: API keys and scopes at the gateway, mTLS on both hops, and the session cookie swapped for a user token or an inner token.
+
+Why it is reported:: Stand-ins in the core show a security flow that does not happen; either the reference shows security, or its core has none.
+
+Recommended improvement:: Decided at decision point 1 of the brief: an explicit, documented exception that shows security with test-only certificates and keys, or no security in the code and the security model in the pattern document only.
+
+Why for a reference implementation:: Whichever is chosen, the core shows only what runs.
+
+Effort:: Small without security; large with it.
+
+Recommendation:: Decide at decision point 1.
+
+[[mfa-src-017]]
+=== MFA-SRC-017: Parts of the whitepaper the code does not show
+
+Severity:: P3 - Completeness of the reference against the pattern.
+
+Status:: Open.
+
+Evidence:: Besides circuit breaking (<<mfa-src-009>>), versioning (<<mfa-src-008>>) and security (<<mfa-src-016>>), the code shows no feature-flag evaluation, one MFA per microservice rather than one per channel, no deprecated MFA version kept during a migration, and nothing of the per-capability auditability the whitepaper claims.
+
+Why it is reported:: Every responsibility in the whitepaper is either shown in the reference or explicitly left to the pattern document.
+
+Recommended improvement:: Describe these in the pattern document and in the reference implementation's README as not shown, rather than build them; a second channel would repeat the first.
+
+Why for a reference implementation:: One MFA that shows the boundary clearly teaches more than one that shows every option.
+
+Effort:: Small.
+
+Recommendation:: Do not build them; document them as not shown.
+
+[#not-applicable]
+== Not applicable to a reference implementation
+
+These were considered and are not recommended, because they matter only to production software.
+
+[cols="2,4",options="header"]
+|===
+|Concern |Why it does not apply
+
+|Session store in H2, and its replacement by a shared store for several replicas
+|A reference implementation runs as one process; sessions exist only if decision point 1 brings security in.
+
+|OIDC login, callback, logout and token revocation
+|Part of the security flow, decided at decision point 1; not part of payload shaping.
+
+|Keystore and certificate management, rotation and storage
+|Operational practice; even with security shown, test-only material would be generated, not managed.
+
+|The Kafka reference-data consumer, its cache and its persistence
+|Out of scope by the brief, and the cache feeds the validation that <<mfa-src-005>> leaves out.
+
+|Actuator metrics, Prometheus exposure and health details
+|Operational monitoring; the reference implementations in this repository expose none.
+
+|Scheduled session cleanup (`@EnableScheduling`)
+|Only needed for a session store.
+
+|Docker images and Compose files
+|The projects in this repository build, test and run with Gradle.
+
+|Distributed tracing, correlation identifiers and log masking
+|Observability of a production landscape; the MFA's own logging stays minimal and never logs bodies.
+
+|Connection-pool tuning and retries towards the microservice
+|Production tuning; the timeout and fallback of <<mfa-src-009>> show the boundary's decision.
+
+|Runtime hardening (port 8443, server TLS, security headers)
+|The repository's disclaimer states that reference implementations omit it.
+|===
+
+== Recommended implementation order
+
+[cols="1,2,4",options="header"]
+|===
+|Step |Finding |Action and prerequisite
+
+|1
+|MFA-SRC-012, MFA-SRC-013
+|Settle the versions and Jackson (decision point 7) before the build skeleton.
+
+|2
+|MFA-SRC-004, MFA-SRC-006, MFA-SRC-011
+|Build the skeleton with this repository's packages, test suites and gates; the inbound port gets its command and sealed result.
+
+|3
+|MFA-SRC-001, MFA-SRC-007, MFA-SRC-010, MFA-SRC-002
+|The pass-through slice: `RestClient`, every status passed on, an allow list of headers, Problem Details for the MFA's own problems.
+
+|4
+|MFA-SRC-003, MFA-SRC-008
+|The translation slice, per operation; route mapping after decision point 5.
+
+|5
+|MFA-SRC-009
+|Timeout and fallback towards the microservice.
+
+|6
+|MFA-SRC-016
+|Security, as decision point 1 decides.
+
+|7
+|MFA-SRC-005, MFA-SRC-014, MFA-SRC-015, MFA-SRC-017
+|Left out by construction; confirmed in the README and the pattern document.
+|===
+
+[[validation]]
+== Validation performed
+
+All commands ran on 2026-12-12 on a copy of the example exported from the reviewed commit, never in the source clone.
+
+[cols="3,1,4",options="header"]
+|===
+|Command or check |Result |Evidence and limitations
+
+|`git archive 67e0d7c examples/mfa-example-payload-shaping/mfa`, then `./gradlew check` in the copy
+|Passed
+|Gradle 9.4.1 with the Java 21 toolchain (Amazon Corretto 21.0.8), launched on JDK 25.0.2: 118 tests, no failures, and the JaCoCo line-coverage gate passed with its exclusions.
+
+|The MFA (`bootJar`, profile `payload-shaper`) in front of the JDK's `jwebserver` as the microservice, serving one JSON file
+|Confirmed MFA-SRC-001
+|`GET /v1/familyties/lastnames/Smith` answered `200` with Dutch names, nested objects translated.
+`GET /v1/familyties/lastnames/Nobody`, which the stub answered with `404`, was answered `502` with the error body of MFA-SRC-002.
+
+|The same MFA in front of `nc -l`, capturing the forwarded `POST /v1/familyties` with `{"voornaam":"Jan","achternaam":"Smit"}`
+|Confirmed MFA-SRC-007
+|The microservice received `{"firstName":"Jan","lastName":"Smit"}` with the correct `content-length: 37`, and the micro-frontend's `Host` and `User-Agent`.
+A suspected stale `Content-Length` after translation was not reproduced and is not a finding.
+
+|Latest versions from Maven Central, the Gradle Plugin Portal and `services.gradle.org`
+|Recorded in MFA-SRC-012
+|Queried on 2026-12-12; stable releases only.
+
+|Not run
+|-
+|The OpenAPI documents of the example were not linted; the Angular micro-frontend and the microservice were out of scope.
+The array cases of MFA-SRC-003 were established by reading the code.
+|===
+
+== Accepted exceptions and non-findings
+
+The example's lack of security is the documented purpose of its `payload-shaper` profile, and is reported only as a decision point (<<mfa-src-016>>).
+The 1:1:1 rule holds: the adapter has one microservice base URL, aggregates nothing and builds no view models.
+That field values are not translated, only member names, is a documented clarification of the example, not a defect.
+The forwarded `Content-Length` matches the translated body.
+
+== Follow-up comparison ledger
+
+Keep the finding IDs stable.
+A later review of the same subject compares against this report; the new project is reviewed as this repository, not as this subject.
+
+[cols="1,2,2,3",options="header"]
+|===
+|ID |Status in this review |Follow-up status |Notes
+
+|MFA-SRC-001 |Open |Not reviewed |Every microservice status reaches the micro-frontend.
+|MFA-SRC-002 |Open |Not reviewed |The MFA's own problems keep its contract.
+|MFA-SRC-003 |Open |Not reviewed |Translation per operation; untranslatable bodies refused.
+|MFA-SRC-004 |Open |Not reviewed |Core free of adapters, Spring and Jackson; architecture test.
+|MFA-SRC-005 |Open |Not reviewed |No request validator or reference data.
+|MFA-SRC-006 |Open |Not reviewed |Command and sealed result on the inbound port.
+|MFA-SRC-007 |Open |Not reviewed |Headers forwarded by allow list.
+|MFA-SRC-008 |Open |Not reviewed |Route mapping as decided.
+|MFA-SRC-009 |Open |Not reviewed |Timeout and fallback towards the microservice.
+|MFA-SRC-010 |Open |Not reviewed |`RestClient` instead of a blocked `WebClient`.
+|MFA-SRC-011 |Open |Not reviewed |The repository's test taxonomy and gates.
+|MFA-SRC-012 |Open |Not reviewed |Latest versions, managed with refreshVersions.
+|MFA-SRC-013 |Open |Not reviewed |Jackson as decided.
+|MFA-SRC-014 |Open |Not reviewed |No credential configuration.
+|MFA-SRC-015 |Open |Not reviewed |Documentation matches the code.
+|MFA-SRC-016 |Open |Not reviewed |Security as decided.
+|MFA-SRC-017 |Open |Not reviewed |Unshown parts documented as not shown.
+|===
+
+== External references
+
+IETF RFC 9110 defines `502 Bad Gateway` in section 15.6.3: link:https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.3[HTTP Semantics ↗]; it supports MFA-SRC-001.
+IETF RFC 9457 defines Problem Details for HTTP APIs: link:https://www.rfc-editor.org/rfc/rfc9457.html[Problem Details for HTTP APIs ↗]; it supports MFA-SRC-002 and MFA-SRC-003.
+The Spring Framework reference describes `RestClient`, `WebClient` and their default handling of error statuses: link:https://docs.spring.io/spring-framework/reference/integration/rest-clients.html[REST Clients ↗]; it supports MFA-SRC-001 and MFA-SRC-010.
+The Spring Boot 4.0 migration guide describes the move to Jackson 3: link:https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide[Spring Boot 4.0 Migration Guide ↗]; it supports MFA-SRC-013.
+Gradle documents verifying the wrapper distribution with a checksum: link:https://docs.gradle.org/current/userguide/gradle_wrapper.html#sec:verification[The Gradle Wrapper ↗]; it supports MFA-SRC-012.

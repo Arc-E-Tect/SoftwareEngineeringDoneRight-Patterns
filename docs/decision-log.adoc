@@ -29,6 +29,19 @@ Pull requests are squash-merged, so the cycle is visible on the pull-request bra
 |Code reviews live in `docs/code-review/`: the prompt, one report per review, and an index of the reviews and of what came of each finding.
 The prompt declares a `:prompt-version:` and keeps a history; a report records the prompt's version and its blob ID, which names the exact text whatever the merge strategy, as a squash merge leaves no commit of an intermediate version on `main`.
 A report stays as the review wrote it; the index links a finding to the pull requests that addressed it and the review that verified it.
+
+|2026-12-12
+|A review can have source code outside this repository as its subject, when a pattern's reference implementation is derived from it, so that the improvements accepted are built in rather than copied and fixed later.
+It runs the review prompt unchanged, version 2, with its inputs naming the source repository and commit, the perspective of a reference implementation, and two more fields per finding, the effort and whether to do it in the new project; the prompt asks for its values to be filled in, so it does not change for one use.
+Its report is `code-review-<subject>-<date>.adoc`, the first being `code-review-mfa-source-2026-12-12.adoc`.
+
+|2026-12-12
+|The review index has a _Subject_ column, and a review compares against the latest earlier review of the same subject only, so a review of this repository never takes a review of outside source as its baseline.
+The findings of a review of outside source share the index's findings table, with IDs of their own (`MFA-SRC-001` onwards), and are addressed by pull requests of the reference implementation that takes them up.
+
+|2026-12-12
+|The Micro-Frontend Adapter arrives in one pull request, opened when the pattern is complete, so that the new pattern reaches `main` whole; its phases are commits on one branch, still in the TDD cycle, and the branch is pushed as it grows.
+This supersedes, for this pattern, one branch and pull request per phase.
 |===
 
 == Repository and hardening
@@ -599,4 +612,78 @@ So the contract tests have the invalid-request case `header-Idempotency-Key-requ
 
 |2026-11-18
 |Code review edit (API-001): the status table has a row for a media type the operation does not declare, `406` or `415` with Problem Details; the snippet of the contract stays illustrative and does not declare them.
+|===
+
+== Micro-Frontend Adapter
+
+[cols="1,4",options="header"]
+|===
+|Date |Decision
+
+|2026-12-12
+|The Micro-Frontend Adapter's reference implementation is derived from link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework/tree/67e0d7c790adfdc0e41ef223e5537b154617f260[`Arc-E-Tect/sedr-micro-frontend-adapter-framework` at commit `67e0d7c790adfdc0e41ef223e5537b154617f260` ↗]: its payload-shaping example and the parts of its framework that example uses.
+The source repository stays the home of the reusable framework and its examples, and is not changed by this work.
+
+|2026-12-12
+|Layout: `patterns/micro-frontend-adapter/` holds `README.adoc`, `micro-frontend-adapter-pattern.adoc` and one project, `reference-implementation/`.
+The Gradle project is `micro-frontend-adapter-reference-implementation`, in group `com.arc-e-tect.patterns`, as Domain Validation's is.
+
+|2026-12-12
+|Package root `com.arc_e_tect.familyties.mfa`: the bounded context the adapter belongs to, the family ties of the microservice behind it, followed by `mfa`, so the package shows that an adapter serves one bounded context.
+
+|2026-12-12
+|Test suites: `test` (unit) with one assertion per test and 100% JaCoCo and 100% PIT, without exclusions; `testComponent`, the use case with the translation and the HTTP client against a microservice in WireMock; `testSystem`, Cucumber features that play the micro-frontend, against the adapter on a random port and a microservice in WireMock; and `testArchitecture` (code review finding MFA-SRC-011).
+`testContract` exists only if the adapter's API specification becomes a target of the shared `api/` library, which is decided when that slice is reached.
+
+|2026-12-12
+|Every status the microservice answers reaches the micro-frontend, with its headers and body; the adapter answers `502` only for a microservice that cannot be reached or does not answer HTTP (MFA-SRC-001).
+
+|2026-12-12
+|The adapter answers its own problems as RFC 9457 Problem Details, declared in its contract, as Domain Validation does (MFA-SRC-002).
+
+|2026-12-12
+|The translation is per operation: a transformer declares the operations it supports, by method and path, and maps the members of their schemas, arrays included.
+A request body the adapter cannot translate is refused with `400`, and a response it cannot translate is answered `502`, each with Problem Details (MFA-SRC-003).
+
+|2026-12-12
+|This repository's hexagonal packages, with a core free of Spring and Jackson, the JSON translation in an adapter, the wiring in `configuration`, and the Architecture Validator's rules in `testArchitecture` (MFA-SRC-004).
+Where the translation's interfaces live, an outbound port that the core drives being the recommended reading, is settled with the slice that needs them.
+
+|2026-12-12
+|The `RequestValidator` extension point stays, with its Javadoc limited to checking that a request keeps the micro-frontend's contract, as an adapter applies no domain logic; the reference-data cache stays out, as the brief excludes it (MFA-SRC-005).
+
+|2026-12-12
+|The inbound port takes a command and returns a sealed result with one record per way a forwarded request can end, which the controller switches over; their names are decided with the slice (MFA-SRC-006).
+
+|2026-12-12
+|Headers cross the adapter by allow list, the content type, `Accept` and what the contract declares, and the HTTP client sets `Host` (MFA-SRC-007).
+
+|2026-12-12
+|The reference implementation shows the `RoutingStrategy` extension point with a path-mapping table, so the adapter's paths are not the microservice's (MFA-SRC-008, the brief's decision point on route mapping).
+
+|2026-12-12
+|The outbound client has a response timeout; a microservice that does not answer in time is answered `504`, and one that cannot be reached `502`, each with Problem Details, as outcomes of the sealed result.
+A circuit breaker is described in the pattern document, not built (MFA-SRC-009).
+
+|2026-12-12
+|The outbound client is Spring's `RestClient`, with a status handler that does not throw, and the project has no reactive stack (MFA-SRC-010).
+
+|2026-12-12
+|The project starts on the latest stable versions: Java 25, Spring Boot 4.2.0, Gradle 9.9.4 with the distribution's checksum, the Architecture Validator 5.0.2 and its Spring rule pack 2.0.1, managed with refreshVersions (MFA-SRC-012).
+This supersedes "Spring Boot: the latest stable 4.1.x": the rule is the latest stable Spring Boot, and the Domain Validation projects follow with the dependency updater's next run.
+
+|2026-12-12
+|Jackson 3, with the mapper Spring Boot configures, rather than the source's Jackson 2 workaround (MFA-SRC-013, the brief's decision point on behaviour-changing upgrades).
+
+|2026-12-12
+|No credential configuration is taken over from the source; the source repository is not changed (MFA-SRC-014).
+
+|2026-12-12
+|The project's README states what the build verifies and nothing more, and every setting names something that exists (MFA-SRC-015).
+
+|2026-12-12
+|The reference implementation has no security, as every reference implementation in this repository, and no stand-ins for it in the core; the pattern document describes the pattern's security model (MFA-SRC-016, the brief's decision point on security).
+
+|2026-12-12
+|Feature flags, an adapter per channel, keeping a deprecated version during a migration and per-capability auditability are not built; the pattern document and the README name them as not shown (MFA-SRC-017).
 |===
