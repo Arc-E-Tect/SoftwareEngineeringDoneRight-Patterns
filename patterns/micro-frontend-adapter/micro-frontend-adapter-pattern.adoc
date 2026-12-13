@@ -514,7 +514,7 @@ Field values pass through untouched.
 
 link:reference-implementation/README.adoc[The reference implementation →] in this repository is derived from that example, but stands on its own, without the framework.
 It generates the models of both contracts, checks each request against the micro-frontend's contract, translates each operation's body in both directions, and reads the microservice's answers as a tolerant reader.
-In that repository, you will also find the microservice that serves the APIs in English; it's used in several examples that come with the framework I created.
+In the framework's repository, you will also find the microservice that serves the APIs in English; it's used in several examples that come with the framework I created.
 It's the same microservice, independent of the client it serves, as it should be.
 
 ==== Security: authenticate at every hop
