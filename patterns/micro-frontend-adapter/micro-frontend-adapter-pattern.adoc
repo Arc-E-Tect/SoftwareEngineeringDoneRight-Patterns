@@ -481,7 +481,7 @@ ____
 
 ==== Example: a Dutch frontend on an English service
 
-The Software Engineering Done Right - Patterns repository contains an example of the MFA pattern implementation that translates UI text from English to Dutch.
+The Software Engineering Done Right - Patterns repository contains an example of the MFA pattern implementation that translates between a micro-frontend that speaks Dutch and a microservice that speaks English.
 The example shows how the MFA can handle payload shaping, showing the ACL at work in the most literal way possible.
 
 Assume that the micro-frontend is developed in the Netherlands and it speaks Dutch.
@@ -489,7 +489,7 @@ Not only its UI, but its API too: it sends `voornaam` and `achternaam`.
 The microservice speaks English and expects `firstName` and `lastName`.
 Neither of them should have to change for the other.
 
-The MFA solves this with two beans, registered under their own Spring profile:
+In the framework's payload-shaping example, the MFA solves this with two beans, registered under their own Spring profile:
 
 [source,java]
 ----
@@ -512,7 +512,8 @@ public class PayloadShapingConfiguration {
 The response transformer renames the keys of the microservice's JSON response using a simple map, recursively for nested objects and arrays.
 Field values pass through untouched.
 
-The example is taken from link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[Software Engineering Done Right - MFA framework on GitHub ↗] and is a slightly altered version of the example found in that repository.
+link:reference-implementation/README.adoc[The reference implementation →] in this repository is derived from that example, but stands on its own, without the framework.
+It generates the models of both contracts, checks each request against the micro-frontend's contract, translates each operation's body in both directions, and reads the microservice's answers as a tolerant reader.
 In that repository, you will also find the microservice that serves the APIs in English; it's used in several examples that come with the framework I created.
 It's the same microservice, independent of the client it serves, as it should be.
 
