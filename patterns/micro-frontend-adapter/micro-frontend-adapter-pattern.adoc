@@ -1,0 +1,774 @@
+= Micro-Frontend Adapter: An Architecture Pattern
+Arc-E-Tect
+:doctype: article
+:toc: left
+:toclevels: 3
+:source-highlighter: rouge
+:icons: font
+
+[NOTE]
+.Where the links in this document go
+====
+`↗` leads to an external site, `→` to another file in this repository, and `§` to a section of this same file.
+====
+
+This article describes a common API design pattern.
+This article is part of my "`Software Engineering Done Right`" series.
+The series covers proven best practices for delivering useful, usable software.
+In this article, I describe a pattern you can apply when designing a micro-frontend-based client application that connects to a microservice-based backend.
+This article describes the Micro-Frontend Adapter (MFA), an architecture pattern for the layer between micro-frontends and microservices, where most teams reach for a Backend-for-Frontend (BFF) by default.
+
+The pattern was first published as a whitepaper, link:https://zenodo.org/records/19827976[The Micro-Frontend Adapter (MFA) Pattern: Architecture, Complexity, and Cost ↗], on Zenodo.
+This post tells the same story in a more practical way, and links to a working framework on GitHub.
+For the formal definition and references, read the whitepaper.
+If you want to know why I care and how to build one, read on.
+
+== Business context
+
+_As the story goes…_
+
+// Image to come: The meeting starts when the pipeline passes.
+
+Marloes sat at her desk, keeping an eye on one of her displays.
+The Teams meeting started 20 minutes ago; 15 minutes ago, she started replying to emails because nobody was on the call.
+Remy had left a message in the meeting chat: "`Sorry, little hiccup in the pipeline, will join in 5`".
+"`Me too, sorry`", Jonno had added.
+
+That was 19 minutes ago.
+
+Last week it was the same story.
+Then, she was waiting for the team to join her for the demo of the new release to the business users.
+Then she decided to do the demo herself instead of letting the team show off their achievements.
+
+Today, it was the grooming session for the next sprint, which would start after next week.
+
+"`Hey Marloes, sorry for the delay`".
+That was Jonno.
+
+"`We need to talk; let's wait for Remy,`" she said, sounding as irritated as she felt.
+
+"`Oooohkay…`"
+
+"`Hey Jonno, hey Marloes.
+Made it!
+Almost on time,`" the upbeat sound of Remy's voice made Marloes cringe.
+
+"`More than 20 minutes, Remy.`"
+
+"`Yeah, sorry, but this had to be done.
+Whole team was waiting on the pipeline to pass…`"
+
+"`We'll have to wait on requirements to pass…,`" Marloes interrupted.
+
+"`Well, the pipeline hasn't passed for the last 4 days, so I guess that the requirements will have to wait.`"
+Now Jonno sounded irritated.
+
+"`Say what?
+Why wasn't I informed about this?
+So, the release is in jeopardy?`"
+
+As the Product Owner, Marloes is responsible for making sure all releases are on time.
+She decides the scope of a release, but the release frequency is fixed at fortnightly.
+
+"`You know, no pipeline means no release!`"
+Irritation gave way to panic in Marloes' voice.
+
+"`Hey, don't worry.
+I'm in the call, right?
+So the pipeline is all fine; we fixed it,`" Remy stated.
+
+"`Until it breaks again, and I'm pretty sure it will break.
+The pipeline has become a growing concern for over four months now`".
+Jonno shared his screen as he gave Marloes the bad news.
+
+Marloes looked at her display with the Teams window and wasn't sure she fully understood what she was seeing.
+After maximizing her screen, she risked stating the obvious, but she had to be sure.
+
+"`Uhm, so, if I understand correctly what I am seeing here, is that the running time of the release pipeline has been growing from 15 minutes six months ago to over five hours last night?
+Correct?`"
+
+"`Yes, that's correct, but…`", Jonno responded.
+
+"`But I also see that the running time of the release pipeline is growing almost exponentially.`"
+
+// Image to come: The crews are steady. The queue is not.
+
+"`Yes, that's the problem, because we're not adding more features exponentially to the system,`" Jonno finished.
+
+"`And if I understand the other chart, the various pipelines flowing into the release pipeline have been stable for the last, what, 9 months?`"
+
+"`Yes, the teams are very predictable.
+We know what it takes to develop a new feature and make it release-ready.`"
+
+Jonno is the scrum master and works with all teams building the company's flagship product, a social network tracking application called IFF (Identification: Friend or Family).
+
+"`Every single team delivers every sprint the stories they committed to deliver, and before you're asking, I've checked, and they're not gaming the system.
+They haven't started reducing the committed work to keep delivering as promised.
+The teams are solid.`"
+
+"`Well, that might be the case, but I see in the numbers…`", Remy started.
+
+Remy is the tool engineer.
+He's responsible for making sure the tools the teams use perform as well as possible.
+He's also responsible for making sure the dashboards the teams use show how they're performing in releasing new features, from cradle to production.
+The charts Jonno is showing are on the dashboard Remy designed.
+
+"`What do you mean?`"
+
+"`Well, see, Marloes, you know…,`" Jonno starts.
+
+"`The teams are delivering at a steady pace, but we see that the IFF BFF is turning into a problem.
+Every team takes its responsibility to update the BFF for each new feature…`", Remy explains.
+
+"`BFF?
+What's a BFF?
+Certainly not a Best Friend Forever.
+I don't know that feature, so why are people working on it?
+It's not in any of the release notes either.
+As PO, I would like to be made aware that somebody started introducing a new feature without my knowledge, so I know who to…`"
+
+"`No, no, no.
+It's a software component.
+BFF stands for Backend-for-Frontend.
+It's part of the application architecture, and it is an important aspect of our zero-trust architecture.
+I'll spare you all the details, but it is where the external security posture and the internal security posture meet.
+This is a common design pattern for API-based applications.
+Hey Marloes`".
+
+"`Oh, hi Bram`", Marloes greets the new attendee of the call.
+
+"`Yeah, I figured it was better to add the architect of IFF to the call.`"
+
+"`Thanks, Remy.
+Yes, so, as I was saying, the BFF is an important component in IFF's architecture.
+It insulates the frontend from the intricacies of IFF's backend and isolates our internal application landscape from what's happening out there on the public internet.
+Remember that presentation I did on zero-trust a few months back?`"
+
+Bram scans the faces on his screen, trying to recall.
+Marloes' face especially catches his attention.
+
+"`Hmmm, yes.
+I think I remember.
+Okay, so not a new feature tracking friendships and qualifying them, but something in the architecture to make it all work and keep the data secure,`" Marloes double-checks.
+
+"`Correct`", Bram confirms.
+
+"`Yes, and the BFF is the problem`", Remy states.
+
+"`Why?
+I thought you said that every team was doing great, even with the BFF`", Marloes asks.
+
+"`Yeah, well, see, because the BFF is there to shield the frontend from the backend and to make it all secure, it's also where everything comes together.
+Every team updates the BFF as part of their responsibility to release new features, but that also means that every team is changing the BFF, and the BFF is therefore continuously changing.
+It's turning the test cycle into a nightmare, but even worse, merging one team's changes into the release branch while that branch is being verified in the pipeline, three other teams are also trying to merge their changes into the BFF release.
+And because the version of the BFF is tightly coupled with the version of a micro-frontend because it's supporting that micro-frontend version, we need to orchestrate the pipelines of the micro-frontends with the BFF pipeline, and…`"
+
+// Image to come: Every train in the country passes through here. What could possibly go wrong?
+
+"`Whoa, Remy, I get it.
+Well, I actually lost you after your second sentence,`" Marloes interrupts.
+
+"`What you're saying is what the teams are also saying`", Jonno states.
+
+"`I see`", Bram says, "`but I think you're doing something wrong, because the BFF pattern is a very common pattern.
+It's being used everywhere, even in more complex environments.
+It's not something I came up with, so…`"
+
+"`I know, Bram.
+It's what our devs know,`" Jonno interrupts, "`but it's a problem, as you can see on our delivery dashboards.`"
+
+"`I think what's wrong here is the way you've set up the repositories.`"
+
+"`What do you mean?
+You're suggesting that we start working in a single repository for the complete IFF application?
+Frontend, backend, infrastructure.
+Everything?`"
+
+Remy can't hide his sarcasm.
+
+"`You know that has its own set of problems, right?
+Huge, well-documented problems.
+Organizational problems.
+Not challenges.
+Problems.`"
+
+"`I know, Jonno, but maybe we need to change our organization if we want to deliver an ambitious product like IFF`", Bram sneers.
+
+"`Okay, maybe, but that won't fix our problems.
+We can't change our organization overnight or even in a single sprint or several sprints.
+So you guys need to solve this, because when I look at the charts, we're heading towards disaster`", Marloes makes clear.
+
+"`Bram, I know the BFF pattern is a common pattern, but it's turning into a monolith with all its problems.
+We went for your idea of using micro-frontends as a client-side architecture that mimics the benefits of the microservices in the backend, so we could be more agile, so our business could be more agile.`"
+
+"`I know, Jonno, but you need to tell the devs to follow the BFF principles.
+It's a sound design pattern…`", Bram responds.
+
+"`Guys!
+Solve it.`"
+
+Marloes ends the Teams call, picks up her phone, and calls Remy.
+
+"`I want you to add alerts to the dashboard.
+I want to know when our releases are in jeopardy because of our delivery processes, and the dashboards must identify and alert.`"
+
+"`Sure, Marloess, I'll get right on it.`"
+
+Although the story above is fiction, it unfolds in a way I've seen play out more than once.
+In fact, I've found myself in the same position Bram has, but I've also been one of the developers who applied the BFF pattern.
+I learned my lesson, the hard way.
+
+A few years ago, I started defining a few principles around the BFF design pattern and applied them almost ruthlessly.
+
+A microservice and a micro-frontend both map to a single business capability or bounded context, so the BFF must follow the same pattern.
+
+____
+One bounded context.
+One microservice.
+One micro-frontend.
+One BFF.
+____
+
+As a result, the BFF should not orchestrate across microservices.
+Whether multiple microservices must interact to support a single business process is handled either in the microservice or in the client application, where several micro-frontends participate in executing a complex business process.
+
+This leads to the third principle: the BFF can't contain any business logic.
+The microservice handles business logic, and the client application handles complex user interaction logic.
+
+Orchestration and domain logic sit either in the microservice or the client application.
+Not at the micro-frontend level, and therefore not in the BFF either.
+
+____
+No domain logic, no orchestration.
+____
+
+I called BFFs that comply with these three principles, at the time, Disciplined BFFs.
+
+In products where I implemented these three principles, I saw less architectural drift, fewer regressions, more predictable delivery, and a much cleaner delineation between frontend and backend.
+
+Because it wasn't a one-off result or merely good practice, but a pattern, I decided to name it: The Micro-Frontend Adapter.
+
+I spent some time clearly defining the pattern, added a few explicit non-responsibilities, and published it on Zenodo.
+
+[NOTE]
+====
+Zenodo is a free, open research repository run by CERN, and it's well established in academic and open-science circles.
+Zenodo is a multi-disciplinary open research repository hosted by CERN and commissioned by the European Commission through the OpenAIRE project to support the Open Data and Open Access movements in Europe.
+====
+
+____
+A constrained BFF is good practice.
+A named pattern with explicit non-responsibilities is something you can teach, review, and automate.
+____
+
+== Design pattern
+
+The Micro-Frontend Adapter is an architecture pattern for applying the common BFF concept sustainably and scalably, retaining the benefits of the BFF without introducing the challenges commonly associated with monoliths.
+
+Below is the same structure I use for every pattern in this catalog: name, context, problem, principles, solution, consequences, variants, rejected alternatives, and related patterns.
+
+=== Name
+
+Micro-Frontend Adapter (MFA), an architecture pattern.
+
+=== Context
+
+You build a system with a microservice architecture on the backend and micro-frontends on the frontend.
+Each microservice is scoped to a single business capability or bounded context.
+Each micro-frontend provides a user interface scoped to a single business capability.
+In between sits a layer that performs the tasks of an Anti Corruption Layer (ACL); insulating the frontend model from the backend model and vise versa.
+In a Zero-Trust Architecture, this typically includes turning a browser session into a user token, checking authorization, evaluating feature flags, and maintaining a micro-frontend-specific information cache.
+
+In a typical architecture, that layer is designed as a Backend-for-Frontend (BFF).
+
+The MFA is most relevant when:
+
+* Multi-channel environments, where different user interfaces provide access to the same business capabilities.
+* Agentic AI is designed to consume backend capabilities.
+* The API-Only paradigm is adopted, and backend and frontend are released on different cadences, usually by different teams.
+* Time to market is a critical success factor for the business, as it operates in a competitive market, a regulated market where deadlines are not negotiable, or both.
+* Regulatory requirements state that it must be possible to unambiguously report on which data was processed by what system, under which rules, and at what time,
+
+=== Problem
+
+____
+How do you connect a micro-frontend to a microservice so both can evolve independently, without the layer in between accumulating domain logic, cross-domain coupling, and cost?
+____
+
+The BFF pattern addresses the first half of that question.
+It doesn't address the second half, and as a consequence it will fail there unless it is explicitly constrained in what it can and cannot do.
+
+When developing a system based on the BFF pattern, the BFF will, over time, aggregate multiple microservices, collect orchestration functionality across microservices, and include view-model logic.
+This usually happens under time pressure.
+
+Since ubiquitous language is the terminology used within a business domain (a bounded context), and the BFF likely aggregates multiple microservices, it is inevitable that the ubiquitous languages of several bounded contexts will be mixed in one codebase.
+
+Furthermore, because a BFF is tied to a micro-frontend, releasing a new micro-frontend version must be synchronized with releasing the corresponding BFF version.
+Version numbers can't be aligned, as different micro-frontends will share the same BFF but will have their own version number.
+And because testing of the BFF grows faster, because it is shared across micro-frontends, the release cycle of the BFF and therefore the micro-frontends it serves will increase as well.
+
+____
+Accumulation of complexity in a BFF is so common it has its own name: BFF bloat.
+____
+
+// Image to come: Every crew bolts its part onto the same machine. Nobody remembers what it was built to do.
+
+=== Principles
+
+* *Single responsibility.*
+The layer between a micro-frontend and a microservice handles boundary concerns only for that specific micro-frontend.
+* *Interface segregation.*
+Nothing in the integration layer may span across multiple bounded contexts.
+If a screen needs data from two domains, it is the responsibility of the UI to collect the data and display it consolidated through two micro-frontends.
+* *Dependency inversion.*
+Any public API exposed to a consumer stays backward compatible.
+Breaking changes are absorbed at the boundary.
+* *Liskov substitution.*
+The frontend side of the boundary deserves the same ports-and-adapters discipline as the backend side.
+* *Automation-friendly.*
+By constraining roles and responsibilities, it can be generated, deployed, and secured through automated processes.
+* *Auditable attribution.*
+Every request can be attributed beforehand to exactly one business capability and is therefore auditable by design, meaning compliance evidence is an architectural trait rather than implementation collateral.
+
+=== Solution
+
+Put one Micro-Frontend Adapter between each micro-frontend and the one microservice it talks to.
+The MFA handles boundary concerns only, and nothing else.
+
+Formally:
+
+As defined in the whitepaper:
+
+[quote, The MFA Pattern (Eising{comma} 2026)]
+____
+A Micro-Frontend Adapter (MFA) is a hexagonal, domain-aligned adapter that forms the boundary between a single micro-frontend and a single microservice, providing authentication, feature-flag evaluation, and light contract translation while preserving bounded contexts and enabling independent evolution.
+____
+
+==== The 1:1:1 rule
+
+The heart of the pattern is a strict relationship:
+
+* Each micro-frontend talks to one and only one MFA.
+* Each MFA serves one and only one micro-frontend.
+* Each MFA talks to one and only one microservice.
+* Each microservice may be served by one or more MFAs, typically one per channel.
+
+// Image to come: The MFA in amber: one frontend on its left, one service on its right, and nothing else in reach.
+
+That last rule is what keeps the pattern from turning into a BFF.
+The MFA can't aggregate, because it has nothing to aggregate.
+Exactly one service sits on the other side.
+
+// Image to come: One coupling, one engine, one carriage. Nothing else to hold on to.
+
+==== What the MFA does
+
+The MFA has only one responsibility: It handles boundary concerns for a single micro-frontend:
+
+* Transform the frontend's security posture into the backend's security posture.
+For example, translating the session cookie maintained in the frontend into a user token used to authenticate in the backend.
+* Validate the consumer's permissions for backend features, meaning performing authentication and authorization at the boundary.
+* Shape requests and responses to accommodate the client channel with respect to the backend APIs
+* Insulating the micro-frontend from changes in the backend APIs it relies on, thus acting as an anti-corruption layer.
+* Preventing backend details from leaking into the UI
+
+==== What the MFA does not do
+
+This list came from the constraints I set for a BFF to preserve its benefits and mitigate its problems.
+This list is arguably more important than the list above.
+
+The MFA explicitly does not:
+
+* Aggregate multiple microservices
+* Apply domain logic
+* Construct view models
+* Orchestrate workflows
+* Serve multiple micro-frontends
+* Span multiple bounded contexts
+
+I recommend applying this list as one of the review criteria when reviewing an MFA implementation or a change to an MFA.
+
+==== Hexagonal symmetry
+
+The diagram below shows a microservice based on the Hexagonal Architecture pattern.
+The Hexagonal Architecture pattern is a form of Clean Architecture, a concept in which the domain model is free from technology dependencies.
+The pattern is based on the SOLID principles, a set of core software design principles.
+
+The concept behind MFA mirrors the Hexagonal Architecture pattern on the frontend side.
+It insulates the frontend from the backend implementation, including the APIs it exposes.
+As long as the backend provides the same functionality, the frontend remains unaffected by backend changes.
+
+// Image to come: Ports on both sides, an adapter in the middle. Neither end needs to know what the other looks like inside.
+
+==== The Frontend Anti-Corruption Layer
+
+In Domain-Driven Design, an anti-corruption layer stops another system's model from leaking into yours.
+Each MFA does exactly that for its own bounded context, insulating the micro-frontend from the microservice.
+Combined, all MFAs within an application form what I call the Frontend ACL.
+The Frontend ACL is therefore a layer that prevents backend details from leaking into the frontend.
+
+// Image to come: Three channels, three adapters, one service. Each channel can move at its own pace.
+
+This is also how the pattern supports multiple channels.
+Web, mobile, and agentic frontends each get their own MFA, all talking to the same microservice.
+Depending on the channel, the MFA shapes requests and responses to support the micro-frontend.
+
+=== Implementation
+
+All patterns and blueprints in this channel are intended to be useful and usable.
+That also means that they are always accompanied by a real implementation; these can be found in the GitHub repository accompanying the articles at:
+
+* link:../../README.adoc[Software Engineering Done Right - Patterns →]
+
+In this particular case, I also created a framework that you can use in your own projects to implement the MFA pattern.
+The framework, together with a set of examples, can be found at:
+
+* link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[Software Engineering Done Right - MFA framework on GitHub ↗]
+
+It is Java, Spring Boot and Gradle, MIT-licensed, and structured the way you'd expect from me: hexagonal, with the domain in the middle and everything else at the edges.
+
+==== One framework, many adapters
+
+I wrote the framework to include everything common to every MFA.
+All you will need to provide is what is specific to your micro-frontend and your microservice.
+
+At the core, there is a single inbound port, `HandleRequestUseCase`.
+The use-case's implementation
+
+* Takes a request from the micro-frontend,
+* Authenticates the micro-frontend,
+* Obtains the inner token for the micro-frontend
+* Applies optional validation and transformations
+* And forwards it to the microservice through an outbound port
+
+The outbound port ``MicroserviceClientPort``is backed by an mTLS-enabled `WebClient`.
+Identity provider, inner-token service, and session store are also outbound ports, and they are pluggable depending on what is needed.
+
+What varies per MFA is plugged in through four small service provider interfaces (SPIs):
+
+* `RequestValidator` checks a request before it is forwarded.
+* `RequestTransformer` shapes the request on its way to the microservice.
+* `ResponseTransformer` shapes the response on its way back.
+* `RoutingStrategy` maps the MFA's paths onto the microservice's paths.
+
+I included three ready-made routing strategies with the framework:
+
+* pass-through (the default),
+* prefix stripping,
+* and a static path mapping.
+
+This is what a transformer looks like, stripped of its Javadoc:
+
+[source,java]
+----
+public interface RequestTransformer {
+
+    ProxiedRequest transform(ProxiedRequest request);
+
+    default boolean supports(ProxiedRequest request) {
+        return true;
+    }
+}
+----
+
+When the implementation is registered as a Spring bean, the framework picks it up automatically and applies it.
+Multiple transformers can coexist, applied in `@Order` sequence.
+When no Spring bean is provided, the framework assumes no transformation functionality is implemented and falls back to a no-op.
+
+____
+Open/Closed and Dependency Inversion principles applied at the architectural level: the framework is closed for modification and open for extension through injected rules.
+____
+
+==== Example: a Dutch frontend on an English service
+
+The Software Engineering Done Right - Patterns repository contains an example of the MFA pattern implementation that translates UI text from English to Dutch.
+The example shows how the MFA can handle payload shaping, showing the ACL at work in the most literal way possible.
+
+Assume that the micro-frontend is developed in the Netherlands and it speaks Dutch.
+Not only its UI, but its API too: it sends `voornaam` and `achternaam`.
+The microservice speaks English and expects `firstName` and `lastName`.
+Neither of them should have to change for the other.
+
+The MFA solves this with two beans, registered under their own Spring profile:
+
+[source,java]
+----
+@Configuration
+@Profile("payload-shaper")
+public class PayloadShapingConfiguration {
+
+    @Bean
+    public DutchToEnglishRequestTransformer dutchToEnglishRequestTransformer(ObjectMapper objectMapper) {
+        return new DutchToEnglishRequestTransformer(objectMapper);
+    }
+
+    @Bean
+    public EnglishToDutchResponseTransformer englishToDutchResponseTransformer(ObjectMapper objectMapper) {
+        return new EnglishToDutchResponseTransformer(objectMapper);
+    }
+}
+----
+
+The response transformer renames the keys of the microservice's JSON response using a simple map, recursively for nested objects and arrays.
+Field values pass through untouched.
+
+The example is taken from link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[Software Engineering Done Right - MFA framework on GitHub ↗] and is a slightly altered version of the example found in that repository.
+In that repository, you will also find the microservice that serves the APIs in English; it's used in several examples that come with the framework I created.
+It's the same microservice, independent of the client it serves, as it should be.
+
+==== Security: authenticate at every hop
+
+The MFA pattern aligns with Zero-Trust principles.
+It is intended to fit in a Zero-Trust architecture, although it doesn't implement every aspect of Zero Trust.
+The framework in link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[Software Engineering Done Right - MFA framework on GitHub ↗] supports the following Zero Trust aspects out of the box and is fully configurable at every hop.
+Below, I list for each hop how the framework helps you address the relevant OWASP API Security Top 10 entries:
+
+* *Public client to API Gateway.*
+** API5:2023 Broken Function Level Authorization.
+The API Gateway validates the API key; MFA validates that the API call came from a non-compromised client before it reaches the business application.
+** API9:2023 Improper Inventory Management.
+Although this is not unique to the MFA pattern, the pattern makes it more apparent that an API Gateway sits between the client and the business application.
+** API8:2023 Security Misconfiguration.
+Also, not necessarily an MFA trait, but the pattern supports an architecture that makes it clearer which APIs are exposed and where they are implemented.
+The BFF can obscure this if it isn't guarded carefully.
+** API2:2023 Broken Authentication (partly).
+By switching the security posture from external (client) to internal (business application) at the MFA, an API key retains its micro-frontend identification to the API Gateway, and the MFA handles user identification.
+* *API Gateway to MFA.*
+** API2:2023 Broken Authentication.
+Trust between the API Gateway and the MFA is defined through mTLS.
+The API Gateway provides an additional layer of defense through API key validation.
+The risk of the MFA receiving an API call that claims to have passed API key validation is therefore significantly reduced.
+** API8:2023 Security Misconfiguration and API9:2023 Improper Inventory Management.
+The MFA lives only in the inner domain (`*.example.local`) exposed by an inner DNS, when the MFA is misconfigured, or the MFA endpoint is not retired after its end of life, is still not reachable from the internet.
+* *MFA to microservice.*
+** API2:2023 Broken Authentication.
+The MFA is the security posture boundary.
+It switches from the external security posture to the internal security posture.
+The external credentials therefore have no bearing internally, and the internal token is not exposed externally.
+** API1:2023 Broken Object Level Authorization, API5:2023 Broken Function Level Authorization, and API3:2023 Broken Object Property Level Authorization (enabled, not solved).
+Because the external security posture does not leak into the internal domain, access control is not restricted to what is possible externally.
+This allows for RBAC- and ABAC-controlled access throughout.
+** API8:2023 Security Misconfiguration.
+The MFA runs inside the internal network and can therefore authenticate itself to the microservice using mTLS; access to a microservice can therefore be defined declaratively using policy-as-code definitions.
+
+In addition, the MFA framework addresses the following OWASP API Security Top 10 entries too:
+
+* API3:2023 Broken Object Property Level Authorization.
+The MFA's response shaping ensures the micro-frontend only receives the fields in its own contract.
+Fields the microservice adds later don't accidentally leak to the UI.
+* API7:2023 Server-Side Request Forgery.
+In the MFA framework, `RoutingStrategy` only resolves the path, and the 1:1:1 principle ensures that the base URL of the microservice behind the MFA is fixed by configuration.
+Effectively, the 1:1:1 rule turns SSRF protection into a property of the design.
+
+I recommend reading the whitepaper and the MFA framework documentation for more details on the security aspects of the MFA pattern and the framework.
+
+==== Versioning: nobody upstream ever sees a break
+
+____
+No public API exposed to a consumer may ever introduce a breaking change.
+____
+
+The three components of the pattern, Micro-frontends, MFAs, and microservices, can be developed and maintained independently of each other.
+They will therefore have their own versioning.
+
+The MFA's API is versioned explicitly, as in `/v1/` and `/v2/` or any other API versioning mechanism you employ.
+I recommend implementing your MFAs to support at least one deprecated version during a migration.
+
+The microservice can evolve its own API, including changes that would break a direct consumer, because there is no direct consumer.
+The MFA absorbs the change, translates it, or maps it to the right version.
+For public APIs, this is not necessarily the case.
+Public APIs won't have an MFA because the developers writing the client software won't have access to your internal network to deploy one.
+
+____
+A microservice is allowed to break only when the Frontend ACL can fully shield everything upstream.
+____
+
+// Image to come: The track changes gauge at the border. The passengers never notice.
+
+=== Consequences
+
+Every pattern is a trade-off.
+MFA is slightly slower to start with and much cheaper to run than a traditional BFF.
+So adopting the MFA pattern involves a cost.
+
+==== Complexity is cost
+
+One contributor to the overall cost of adopting the MFA pattern is complexity-related cost.
+MFA is more complex than a traditional BFF; although much of that complexity is standard software design, the constraints imposed on an MFA compared to a BFF make it harder to develop.
+
+But the complexity isn't so much in developing a single MFA versus a single BFF.
+Instead of a single BFF per client application, you must develop an MFA for every micro-frontend.
+
+Most software costs are incurred after the first release.
+Boehm put it at 60 to 80% back in 1981, and I have yet to see a project that proved him wrong.
+Add to this, research has shown that more coupling and complexity mean more defects, more effort per change, and slower delivery (Banker et al., 1993; Li and Henry, 1993).
+Software maintainability is therefore where software cost lies.
+This is further underpinned by the fact that modern architectures focus on reducing maintenance cost rather than initial delivery cost.
+
+Note that a BFF centralizes.
+It aggregates services, centralizes logic, and becomes a dependency for every team.
+As the client application, it acts as the backend for new features; the BFF grows in complexity, and its growth is faster than linear.
+An MFA, on the other hand, stays small.
+Adding a new feature means either adding a new micro-frontend and MFS pair or updating a micro-frontend and MFA while staying within the same business domain, the same bounded context.
+
+The three tables below illustrate the trend.
+The numbers are conceptual, not measured.
+They show the shape of the curve, not a forecast.
+
+// Image to come: the first of the three cost tables.
+// Image to come: the second of the three cost tables.
+// Image to come: the third of the three cost tables.
+// Caption of the three: Same three questions, asked at three moments in a system's life. The BFF starts ahead and ends far behind.
+
+The first MFA pays for the framework.
+Every MFA after that takes a fraction of the effort.
+That is where the initial overhead is recovered, and then surpassed.
+
+Luckily for you, when your technology stack is based on Java and Spring Boot, I already created the framework for you.
+
+==== More deployable units
+
+Another cost aspect is delivering the MFA.
+This includes setting up the delivery infrastructure, like CI/CD pipelines, certificate management for the mTLS connections, and the infrastructure on which the MFAs are deployed.
+I agree that the overhead is significant when your organization lacks automation maturity.
+
+But when your organization is already adopting automated processes, it becomes a '`rinse-and-repeat`' operation.
+Every MFA has the same shape, ports, concerns, and the same configuration surface.
+This means that you only need to automate provisioning, certificates, pipelines, and monitoring for your first MFA, and all following MFAs follow suit.
+
+// Image to come: The first one pays for the jig. Every one after that is rinse and repeat.
+
+A BFF, on the other hand, is a moving target: every release adds logic and integrations, so the automation around it has to keep up with a shape that keeps changing.
+Moreover, in most cases, it won't be feasible to develop a standardized automated process for every BFF in your landscape, because they will all differ in shape, ports, and concerns, and won't share the same configuration surface.
+
+____
+The operational overhead of MFAs is front-loaded and predictable.
+The operational overhead of a BFF is back-loaded and grows with the system.
+____
+
+==== The BFF Maturity Paradox
+
+The BFF is often considered the right approach for organizations with lower DevOps maturity, because one component is easier to run than many.
+But this is a misconception.
+It hides a paradox.
+
+An immature organization runs its BFF with manual processes, whereas a more mature DevOps organization automates its processes.
+We automate release processes because manual releases are slow and error-prone.
+As a result, teams defer them and batch changes into fewer, larger releases.
+This is exactly the opposite of what modern delivery practices recommend.
+It also accelerates BFF bloat.
+
+Because it is small, bounded, and independently deployable, the MFA works the other way round.
+Their simple design makes them easy to maintain, so new releases are available sooner, and teams will naturally practice continuous deployment.
+As they practice, they will mature their overall delivery automation as a by-product of delivering MFA releases.
+
+____
+The BFF tolerates immaturity.
+The MFA grows maturity.
+____
+
+==== Architectural Debt
+
+Keep in mind that what accumulates in a bloated BFF is not Technical Debt, but Architectural Debt: misaligned boundaries, entangled domains, and dependencies between components that were never meant to know about each other.
+
+While Technical Debt can be repaid file by file while you keep delivering.
+Architectural Debt needs coordinated changes across components, teams, and release cycles at the same time.
+In my experience, it is not proportionally more expensive.
+
+A bigger concern is that Architectural Debt, unlike Technical Debt, which surfaces at code reviews, shows up when a big new requirement arrives: a regulatory mandate, a new channel, a new killer feature.
+That is exactly when you have the least time to deal with it.
+
+// Image to come: Architectural debt waits for the day the new engine arrives.
+
+==== Who owns the MFA?
+
+The pattern does prescribe which team owns the MFA.
+Vertical, domain-aligned teams aren't necessary.
+Separate frontend and backend teams work fine.
+The MFA keeps it flexible because it insulates the frontend from the backend.
+
+What is required is a clear owner for each MFA.
+In my experience, the frontend team owns it.
+This is very similar to how organizations define the ownership of the BFF.
+Given the limited scope of the MFA, it's even more obvious that the team owning the micro-frontend also owns its MFA.
+
+The micro-frontend defines what data it needs and how; the MFA provides exactly that.
+UI changes almost always come with data changes.
+Put the MFA in another team, and every UI change becomes a handoff.
+
+=== Rejected alternatives
+
+==== The classic BFF
+
+This is the default approach to connecting frontend applications to a backend.
+It offers many of the benefits of the MFA, especially for application security.
+It has several drawbacks that make it less suitable in complex architectures:
+
+* By design, it spans microservices in the backend because it serves the entire frontend application, which spans multiple bounded contexts.
+This risks losing the ubiquitous language in translation, as different bounded contexts use different verbiage for the same concepts and the same verbiage for different concepts.
+* There is a real risk, and it is almost as if by design, that it will accumulate business logic and process orchestration over time.
+* By design, it becomes a shared dependency across teams contributing to the same client application, introducing strong coupling not only between software components but also between teams at the organizational level.
+* Auditability becomes significantly harder and must be implemented in code, since it can't be defined declaratively.
+
+==== The micro-frontend calls the microservice directly
+
+On paper, probably the simplest and most straightforward solution.
+But there is a real risk that the microservice's model leaks into the UI, or worse, that the UI model leaks into the microservice.
+Even when you follow the API-only approach and ensure the microservice complies with the Hexagonal Architecture pattern, this risk remains.
+
+This approach also means every breaking change in the microservice directly impacts the frontend, whether it is a micro-frontend or not.
+Therefore, you will need to treat every API as if it were exposed to the public, not only from a security perspective but also from an architecture and governance perspective.
+
+==== One MFA serving several micro-frontends
+
+One could opt for a model that sits between the BFF and the MFA, one where an MFA sits between a group of related micro-frontends and the microservice.
+For example, the same MFA is used for the same micro-frontend but in different channels.
+
+The benefit is that it saves some operational cost, as there are fewer components to manage, but if you need different request and response shapes per channel, this approach will result in several BFFs with slightly different names.
+
+==== When a BFF is still a reasonable choice
+
+With everything the MFA has going for it, there are still very good reasons or circumstances in which a BFF is the more viable option and would be the right call:
+
+* The number of frontends is relatively small, and the domain boundaries are stable.
+BFF-bloat usually results from domain boundaries that are still in flux, which blurs where functionality should be developed.
+Stable boundaries reduce blurring.
+If you can't reasonably guarantee that stability in the domain boundaries, this case doesn't apply.
+* First-delivery speed is the overriding concern.
+When timelines are very tight and missing the first deadline ends the product, it is defensible to choose a single BFF because it can be delivered faster than several MFAs.
+For a multi-year program, choosing a BFF to save time at the start will probably cost you more time later.
+* DevOps maturity is too low for many deployable units.
+This is the case where the BFF paradox comes to the forefront.
+In this case, starting with the BFF is defensible only when it includes automated delivery.
+The BFF then becomes more or less a Trojan horse for increasing DevOps maturity.
+
+=== Related patterns
+
+* *Backend-for-Frontend.*
+The pattern the MFA constrains and formalizes.
+An MFA is what a BFF becomes when you take its boundary seriously.
+* *Anti-corruption layer.*
+From Domain-Driven Design.
+Each MFA is an anti-corruption layer for one bounded context; together they form the Frontend ACL.
+* *Hexagonal Architecture (Ports and Adapters).*
+The MFA applies it to the frontend side of the integration, mirroring the microservice.
+* *API Gateway.*
+Sits in front of the MFAs, owns the outer domain, the Web Application Firewall, and API key validation.
+* *Circuit Breaker.*
+A natural fit at the MFA boundary, scoped to a single capability.
+* *Domain Validation.*
+Exposes a domain's validation rules as an API.
+Behind an MFA, the micro-frontend can use those rules without the MFA duplicating them.
+
+== Further reading
+
+* The whitepaper, with the formal definition and all references: link:https://zenodo.org/records/19827976[The Micro-Frontend Adapter (MFA) Pattern: Architecture, Complexity, and Cost on Zenodo ↗].
+* The framework and its four examples: link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[sedr-micro-frontend-adapter-framework on GitHub ↗].
+* The previous pattern in this catalog: link:../domain-validation-api/domain-validation-api-pattern.adoc[Domain Validation - an API Design Pattern →].
+
+== Disclaimer
+
+This text explicitly communicates my personal views, experiences, and practices.
+Any similarities with the views, experiences, and practices of any of my previous or current clients, customers, or employers are strictly coincidental.
+This post is therefore my own, and I am the sole author and copyright holder.
+All source code in this article was generated by Claude Code (Opus 5.5) at the medium level.
