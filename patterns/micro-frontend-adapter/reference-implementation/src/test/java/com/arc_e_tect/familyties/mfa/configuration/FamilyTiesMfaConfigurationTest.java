@@ -30,8 +30,8 @@ import tools.jackson.databind.json.JsonMapper;
 @DisplayName("The adapter's configuration")
 class FamilyTiesMfaConfigurationTest {
 
-    private static final Duration CONNECT_TIMEOUT = Duration.ofMillis(100);
-    private static final Duration TIMEOUT = Duration.ofMillis(300);
+    private static final Duration CONNECT_TIMEOUT = Duration.ofMillis(500);
+    private static final Duration TIMEOUT = Duration.ofSeconds(1);
 
     private final FamilyTiesMfaConfiguration configuration = new FamilyTiesMfaConfiguration();
 

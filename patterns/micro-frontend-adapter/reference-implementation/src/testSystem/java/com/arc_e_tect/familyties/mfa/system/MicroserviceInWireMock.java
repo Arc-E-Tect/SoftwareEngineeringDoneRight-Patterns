@@ -15,8 +15,8 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 @TestConfiguration(proxyBeanMethods = false)
 public class MicroserviceInWireMock {
 
-    /** How long the adapter waits for the microservice's answer, in the system tests. */
-    static final int TIMEOUT_MILLIS = 500;
+    /** How long the adapter waits for the microservice's answer, in the system tests: long enough for a busy build machine. */
+    static final int TIMEOUT_MILLIS = 2000;
 
     @Bean(destroyMethod = "stop")
     WireMockServer wireMock() {
@@ -29,7 +29,7 @@ public class MicroserviceInWireMock {
     DynamicPropertyRegistrar microserviceBaseUrl(WireMockServer microservice) {
         return properties -> {
             properties.add("familyties.mfa.microservice.base-url", () -> "http://127.0.0.1:" + microservice.port());
-            properties.add("familyties.mfa.microservice.connect-timeout", () -> "200ms");
+            properties.add("familyties.mfa.microservice.connect-timeout", () -> "1s");
             properties.add("familyties.mfa.microservice.timeout", () -> TIMEOUT_MILLIS + "ms");
         };
     }

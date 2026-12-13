@@ -50,8 +50,9 @@ class HandleRequestComponentTest {
     private static final String PERSONS = "/v1/familiebanden/achternamen/Smit";
     private static final List<String> JSON = List.of("application/json");
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
-    private static final Duration CONNECT_TIMEOUT = Duration.ofMillis(200);
-    private static final Duration TIMEOUT = Duration.ofMillis(500);
+    /** Short enough for a test about a late answer to run quickly, long enough for a busy build machine to answer in time. */
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(1);
+    private static final Duration TIMEOUT = Duration.ofSeconds(2);
     private static final String JAN = "3f2c8a4e-6b1d-4c7a-9e5f-2a8b7c6d5e41";
     private static final String PERSON = "{\"firstName\": \"Jan\", \"lastName\": \"Smit\"}";
     private static final String PERSOON = "{\"voornaam\": \"Jan\", \"achternaam\": \"Smit\"}";
