@@ -212,7 +212,7 @@ Marloes ends the Teams call, picks up her phone, and calls Remy.
 "`I want you to add alerts to the dashboard.
 I want to know when our releases are in jeopardy because of our delivery processes, and the dashboards must identify and alert.`"
 
-"`Sure, Marloess, I'll get right on it.`"
+"`Sure, Marloes, I'll get right on it.`"
 
 Although the story above is fiction, it unfolds in a way I've seen play out more than once.
 In fact, I've found myself in the same position Bram has, but I've also been one of the developers who applied the BFF pattern.
@@ -276,7 +276,7 @@ Micro-Frontend Adapter (MFA), an architecture pattern.
 You build a system with a microservice architecture on the backend and micro-frontends on the frontend.
 Each microservice is scoped to a single business capability or bounded context.
 Each micro-frontend provides a user interface scoped to a single business capability.
-In between sits a layer that performs the tasks of an Anti Corruption Layer (ACL); insulating the frontend model from the backend model and vise versa.
+In between sits a layer that performs the tasks of an Anti Corruption Layer (ACL); insulating the frontend model from the backend model and vice versa.
 In a Zero-Trust Architecture, this typically includes turning a browser session into a user token, checking authorization, evaluating feature flags, and maintaining a micro-frontend-specific information cache.
 
 In a typical architecture, that layer is designed as a Backend-for-Frontend (BFF).
@@ -287,7 +287,7 @@ The MFA is most relevant when:
 * Agentic AI is designed to consume backend capabilities.
 * The API-Only paradigm is adopted, and backend and frontend are released on different cadences, usually by different teams.
 * Time to market is a critical success factor for the business, as it operates in a competitive market, a regulated market where deadlines are not negotiable, or both.
-* Regulatory requirements state that it must be possible to unambiguously report on which data was processed by what system, under which rules, and at what time,
+* Regulatory requirements state that it must be possible to unambiguously report on which data was processed by what system, under which rules, and at what time.
 
 === Problem
 
@@ -441,7 +441,7 @@ The use-case's implementation
 * Applies optional validation and transformations
 * And forwards it to the microservice through an outbound port
 
-The outbound port ``MicroserviceClientPort``is backed by an mTLS-enabled `WebClient`.
+The outbound port `MicroserviceClientPort` is backed by an mTLS-enabled `WebClient`.
 Identity provider, inner-token service, and session store are also outbound ports, and they are pluggable depending on what is needed.
 
 What varies per MFA is plugged in through four small service provider interfaces (SPIs):
@@ -609,7 +609,7 @@ Note that a BFF centralizes.
 It aggregates services, centralizes logic, and becomes a dependency for every team.
 As the client application, it acts as the backend for new features; the BFF grows in complexity, and its growth is faster than linear.
 An MFA, on the other hand, stays small.
-Adding a new feature means either adding a new micro-frontend and MFS pair or updating a micro-frontend and MFA while staying within the same business domain, the same bounded context.
+Adding a new feature means either adding a new micro-frontend and MFA pair or updating a micro-frontend and MFA while staying within the same business domain, the same bounded context.
 
 The three tables below illustrate the trend.
 The numbers are conceptual, not measured.
