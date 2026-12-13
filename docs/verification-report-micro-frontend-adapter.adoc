@@ -164,9 +164,6 @@ The 23 declared responses that depend on how the microservice behaves are covere
 |===
 |Item |What it waits for
 
-|The pattern document's images
-|The maintainer's image files: the document has each image's caption as a comment where the image goes, among them the three cost tables.
-
 |The review index's links
 |The pull request that adds the pattern: once it is open, a commit on the same branch links each finding of the review of the source to it, before it is merged.
 

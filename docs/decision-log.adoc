@@ -828,4 +828,5 @@ A fourth edit names the framework's repository where the example section's "`tha
 
 |2026-12-13
 |The pattern document's illustrations are in `patterns/micro-frontend-adapter/images/`, each under its caption and with a text alternative; the maintainer supplied them as PNG, and they are stored as JPEG at quality 85 and full size, about 5 MB instead of 25, as they stay in the history for good.
+The six diagrams, the cost tables among them, stay PNG, as they are small and sharpest so; the Frontend Anti-Corruption Layer diagram, which had no caption in the text, stands before the illustration of three channels in its section.
 |===

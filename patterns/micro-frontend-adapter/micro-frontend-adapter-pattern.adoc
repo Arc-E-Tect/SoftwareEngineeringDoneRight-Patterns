@@ -357,7 +357,8 @@ The heart of the pattern is a strict relationship:
 * Each MFA talks to one and only one microservice.
 * Each microservice may be served by one or more MFAs, typically one per channel.
 
-// Image to come: The MFA in amber: one frontend on its left, one service on its right, and nothing else in reach.
+.The MFA in amber: one frontend on its left, one service on its right, and nothing else in reach.
+image::images/mfa-relationship.png[The strict 1:1:1 relationship: a micro-frontend and its micro-frontend adapter relate one to one; the adapter calls exactly one microservice, which can be served by one or more adapters.]
 
 That last rule is what keeps the pattern from turning into a BFF.
 The MFA can't aggregate, because it has nothing to aggregate.
@@ -403,7 +404,8 @@ The concept behind MFA mirrors the Hexagonal Architecture pattern on the fronten
 It insulates the frontend from the backend implementation, including the APIs it exposes.
 As long as the backend provides the same functionality, the frontend remains unaffected by backend changes.
 
-// Image to come: Ports on both sides, an adapter in the middle. Neither end needs to know what the other looks like inside.
+.Ports on both sides, an adapter in the middle. Neither end needs to know what the other looks like inside.
+image::images/hexagonal-symmetry.png[Hexagonal symmetry: the micro-frontend calls the MFE API port, which leads to the micro-frontend adapter, which calls the MS API port of the microservice with its domain and adapters.]
 
 ==== The Frontend Anti-Corruption Layer
 
@@ -411,6 +413,8 @@ In Domain-Driven Design, an anti-corruption layer stops another system's model f
 Each MFA does exactly that for its own bounded context, insulating the micro-frontend from the microservice.
 Combined, all MFAs within an application form what I call the Frontend ACL.
 The Frontend ACL is therefore a layer that prevents backend details from leaking into the frontend.
+
+image::images/frontend-acl.png[The Frontend Anti-Corruption Layer: a web, a mobile and an agentic micro-frontend in the frontend layer each call their own micro-frontend adapter in the Frontend ACL, and all three adapters call the one microservice in the backend layer.]
 
 .Three channels, three adapters, one service. Each channel can move at its own pace.
 image::images/three-channels-three-adapters.jpg[Engineers and workers around a drawing table with a blueprint of three boxes connected to three hexagons, all leading to one box with a gear.]
@@ -623,10 +627,12 @@ The three tables below illustrate the trend.
 The numbers are conceptual, not measured.
 They show the shape of the curve, not a forecast.
 
-// Image to come: the first of the three cost tables.
-// Image to come: the second of the three cost tables.
-// Image to come: the third of the three cost tables.
-// Caption of the three: Same three questions, asked at three moments in a system's life. The BFF starts ahead and ends far behind.
+image::images/complexity-over-time.png[Conceptual complexity over time, after Dragoni17, Newman15, Abbes11 and ISO25010: the BFF goes from 1 early to 3 mid to 7 mature, the MFA from 2 to 2.5 to 3; centralised aggregation increases coupling and cognitive load, distributed bounded components reduce complexity growth, and maintainability improves with modularity. All values are conceptual, not measured data.]
+
+image::images/testing-effort-over-time.png[Conceptual testing effort over time, after LiHenry93, Sjoberg13 and Curtis79: the BFF goes from 1 early to 3 mid to 6 mature, the MFA from 1.5 to 1.7 to 2; higher complexity increases test surface and defect probability, complexity correlates with change effort, and cognitive load increases error rates. All values are conceptual, not measured data.]
+
+.Same three questions, asked at three moments in a system's life. The BFF starts ahead and ends far behind.
+image::images/regression-risk-over-time.png[Conceptual regression risk over time, after Banker93, LiHenry93 and Abbes11: the BFF goes from 1 early to 4 mid to 9 mature, the MFA from 1.2 to 1.4 to 1.6; cross-context coupling increases regression propagation, bounded contexts limit blast radius, and modular architectures reduce defect spread. All values are conceptual, not measured data.]
 
 The first MFA pays for the framework.
 Every MFA after that takes a fraction of the effort.
