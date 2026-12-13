@@ -109,102 +109,102 @@ The lint rule that an operation with a request body declares `415`, with the ref
 |MFA-SRC-001
 |P1
 |MFA source
-|Accepted: every status of the microservice reaches the micro-frontend; `502` only for a microservice that cannot be reached or does not answer HTTP. Not built yet.
+|Accepted: every status of the microservice reaches the micro-frontend; `502` only for a microservice that cannot be reached or does not answer HTTP. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-002
 |P2
 |MFA source
-|Accepted: the MFA answers its own problems as RFC 9457 Problem Details, declared in its contract. Not built yet.
+|Accepted: the MFA answers its own problems as RFC 9457 Problem Details, declared in its contract. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-003
 |P2
 |MFA source
-|Accepted: translation per operation, arrays included; an untranslatable request is refused with `400`, an untranslatable response is a `502`. Not built yet.
+|Accepted: translation per operation, arrays included; an untranslatable request is refused with `400`, an untranslatable response is a `502`. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-004
 |P2
 |MFA source
-|Accepted: this repository's packages under `com.arc_e_tect.familyties.mfa`, a core free of Spring and Jackson, and `testArchitecture`. Not built yet.
+|Accepted: this repository's packages under `com.arc_e_tect.familyties.mfa`, a core free of Spring and Jackson, and `testArchitecture`. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-005
 |P2
 |MFA source
-|Accepted in part: `RequestValidator` stays, its Javadoc limited to contract validation; the reference-data cache stays out. Not built yet.
+|Accepted in part: `RequestValidator` stays, its Javadoc limited to contract validation; the reference-data cache stays out. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-006
 |P3
 |MFA source
-|Accepted: a command and a sealed result on the inbound port. Not built yet.
+|Accepted: a command and a sealed result on the inbound port. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-007
 |P3
 |MFA source
-|Accepted: headers are forwarded by allow list, and the HTTP client sets `Host`. Not built yet.
+|Accepted: headers are forwarded by allow list, and the HTTP client sets `Host`. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-008
 |P3
 |MFA source
-|Decided otherwise: the `RoutingStrategy` extension point with a path-mapping table (decision point 5). Not built yet.
+|Decided otherwise: the `RoutingStrategy` extension point with a path-mapping table (decision point 5). Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-009
 |P3
 |MFA source
-|Accepted: a response timeout with `504` and `502` Problem Details; the circuit breaker is described in the pattern document. Not built yet.
+|Accepted: a response timeout with `504` and `502` Problem Details; the circuit breaker is not built, as the reference implementation's README says, and the pattern document names it among the related patterns. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-010
 |P3
 |MFA source
-|Accepted: `RestClient`, without the reactive stack. Not built yet.
+|Accepted: `RestClient`, without the reactive stack. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-011
 |P2
 |MFA source
-|Accepted: the repository's test taxonomy and gates, without exclusions. Not built yet.
+|Accepted: the repository's test taxonomy and gates, without exclusions. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-012
 |P2
 |MFA source
-|Accepted: the latest stable versions, managed with refreshVersions; supersedes Spring Boot 4.1.x. Not built yet.
+|Accepted: the latest stable versions, managed with refreshVersions; supersedes Spring Boot 4.1.x. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-013
 |P3
 |MFA source
-|Accepted: Jackson 3 with Spring Boot's mapper (decision point 7). Not built yet.
+|Accepted: Jackson 3 with Spring Boot's mapper (decision point 7). Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-014
 |P2
 |MFA source
-|Accepted: no credential configuration is taken over; the source repository is not changed. Not built yet.
+|Accepted: no credential configuration is taken over; the source repository is not changed. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-015
 |P3
 |MFA source
-|Accepted: the README states only what the build verifies. Not built yet.
+|Accepted: the README states only what the build verifies. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-016
 |P3
 |MFA source
-|Decided: no security in the code and no stand-ins in the core; the pattern document describes the security model (decision point 1). Not built yet.
+|Decided: no security in the code and no stand-ins in the core; the pattern document describes the security model (decision point 1). Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 
 |MFA-SRC-017
 |P3
 |MFA source
-|Accepted: not built, and documented as not shown in the pattern document and the README. Not built yet.
+|Accepted: not built, and named as not shown in the reference implementation's README. Patterns link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 |Not yet
 |===
