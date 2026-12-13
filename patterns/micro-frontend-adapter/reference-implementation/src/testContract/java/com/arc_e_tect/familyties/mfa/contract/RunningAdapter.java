@@ -27,7 +27,8 @@ import com.github.tomakehurst.wiremock.client.MappingBuilder;
  * send their cases to, with the family-ties microservice behind it in WireMock. A case that needs the
  * microservice in some state stubs what it answers; a case the adapter refuses itself never reaches it.
  */
-@SpringBootTest(classes = FamilyTiesMfaApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = FamilyTiesMfaApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "server.address=127.0.0.1")
 @ExtendWith(RestDocumentationExtension.class)
 @Import(RunningAdapter.MicroserviceInWireMock.class)
 abstract class RunningAdapter {
@@ -48,7 +49,7 @@ abstract class RunningAdapter {
     void bindTheClient(RestDocumentationContextProvider documentation) {
         microservice.resetAll();
         client = WebTestClient.bindToServer(new JdkClientHttpConnector())
-                .baseUrl("http://localhost:" + port)
+                .baseUrl("http://127.0.0.1:" + port)
                 .filter(documentationConfiguration(documentation))
                 .build();
     }
@@ -77,14 +78,14 @@ abstract class RunningAdapter {
 
         @Bean(destroyMethod = "stop")
         WireMockServer wireMock() {
-            WireMockServer microservice = new WireMockServer(options().dynamicPort());
+            WireMockServer microservice = new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort());
             microservice.start();
             return microservice;
         }
 
         @Bean
         DynamicPropertyRegistrar microserviceBaseUrl(WireMockServer microservice) {
-            return properties -> properties.add("familyties.mfa.microservice.base-url", microservice::baseUrl);
+            return properties -> properties.add("familyties.mfa.microservice.base-url", () -> "http://127.0.0.1:" + microservice.port());
         }
     }
 }

@@ -29,7 +29,7 @@ public class HttpSteps {
     private HttpResponse<String> response;
 
     private HttpRequest.Builder request(String path) {
-        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Accept", "application/json, application/problem+json");
     }
 

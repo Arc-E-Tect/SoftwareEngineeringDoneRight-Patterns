@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.time.Duration;
@@ -64,7 +63,8 @@ class FamilyTiesMfaConfigurationTest {
 
         @BeforeEach
         void startTheMicroservice() throws IOException {
-            microservice = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            // On 127.0.0.1 only, and called there, so that no server of a test running beside it can answer in its place.
+            microservice = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             microservice.createContext("/", exchange -> {
                 asked.add(exchange.getRequestURI().getRawPath() + "?" + exchange.getRequestURI().getRawQuery());
                 try {
@@ -76,7 +76,7 @@ class FamilyTiesMfaConfigurationTest {
                 exchange.close();
             });
             microservice.start();
-            URI baseUrl = URI.create("http://localhost:" + microservice.getAddress().getPort());
+            URI baseUrl = URI.create("http://127.0.0.1:" + microservice.getAddress().getPort());
             client = configuration.restClient(RestClient.builder(), new MicroserviceProperties(baseUrl, CONNECT_TIMEOUT, TIMEOUT));
         }
 

@@ -59,13 +59,14 @@ class HandleRequestComponentTest {
     private static final String CREATED_PERSOON = "{\"id\": \"" + JAN + "\", \"voornaam\": \"Jan\", \"achternaam\": \"Smit\"}";
     private static final String NOT_FOUND = "{\"timestamp\": \"2026-12-13T10:15:30Z\", \"message\": \"No persons with last name: Smit\", \"path\": \"/v1/familyties/lastnames/Smit\"}";
 
-    private final WireMockServer microservice = new WireMockServer(options().dynamicPort());
+    /** On 127.0.0.1 only, and called there, so that no server of a test running beside it can answer in its place. */
+    private final WireMockServer microservice = new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort());
     private HandleRequestUseCase useCase;
 
     @BeforeEach
     void startTheMicroservice() {
         microservice.start();
-        useCase = handlingWith(URI.create(microservice.baseUrl()));
+        useCase = handlingWith(URI.create("http://127.0.0.1:" + microservice.port()));
     }
 
     /** The use case, calling the microservice at the base URL within short times to connect and answer in. */

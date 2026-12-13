@@ -20,7 +20,7 @@ public class MicroserviceInWireMock {
 
     @Bean(destroyMethod = "stop")
     WireMockServer wireMock() {
-        WireMockServer microservice = new WireMockServer(options().dynamicPort());
+        WireMockServer microservice = new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort());
         microservice.start();
         return microservice;
     }
@@ -28,7 +28,7 @@ public class MicroserviceInWireMock {
     @Bean
     DynamicPropertyRegistrar microserviceBaseUrl(WireMockServer microservice) {
         return properties -> {
-            properties.add("familyties.mfa.microservice.base-url", microservice::baseUrl);
+            properties.add("familyties.mfa.microservice.base-url", () -> "http://127.0.0.1:" + microservice.port());
             properties.add("familyties.mfa.microservice.connect-timeout", () -> "200ms");
             properties.add("familyties.mfa.microservice.timeout", () -> TIMEOUT_MILLIS + "ms");
         };

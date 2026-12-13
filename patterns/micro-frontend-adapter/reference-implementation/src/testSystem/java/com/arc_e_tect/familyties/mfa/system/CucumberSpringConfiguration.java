@@ -9,7 +9,8 @@ import io.cucumber.spring.CucumberContextConfiguration;
 
 /** The adapter, started once on a random port, in front of a microservice in WireMock. */
 @CucumberContextConfiguration
-@SpringBootTest(classes = FamilyTiesMfaApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = FamilyTiesMfaApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "server.address=127.0.0.1")
 @Import(MicroserviceInWireMock.class)
 public class CucumberSpringConfiguration {
 }
