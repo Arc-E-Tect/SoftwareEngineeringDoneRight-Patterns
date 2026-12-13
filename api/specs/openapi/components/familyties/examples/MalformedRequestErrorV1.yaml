@@ -1,0 +1,7 @@
+summary: The request is not what the operation reads.
+value:
+  timestamp: '2026-12-13T10:15:30Z'
+  status: 400
+  error: Bad Request
+  message: "Required parameter 'firstname' is not present."
+  path: /v1/familyties/lastnames/Smit

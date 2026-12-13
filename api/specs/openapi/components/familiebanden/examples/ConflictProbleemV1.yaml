@@ -1,0 +1,7 @@
+summary: Jan Smit is already in the family tree.
+value:
+  type: https://api.example.com/problems/conflict
+  title: Conflict
+  status: 409
+  detail: 'Person already exists: Jan Smit'
+  instance: /v1/familiebanden

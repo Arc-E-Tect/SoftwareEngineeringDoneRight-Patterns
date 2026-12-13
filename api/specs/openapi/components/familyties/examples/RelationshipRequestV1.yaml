@@ -1,0 +1,7 @@
+summary: Jan Smit is a parent of Marie Smit.
+value:
+  fromFirstName: Jan
+  fromLastName: Smit
+  toFirstName: Marie
+  toLastName: Smit
+  type: parent

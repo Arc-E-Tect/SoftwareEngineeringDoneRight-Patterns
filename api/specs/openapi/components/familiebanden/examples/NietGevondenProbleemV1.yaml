@@ -1,0 +1,7 @@
+summary: No persons are called Smit.
+value:
+  type: https://api.example.com/problems/not-found
+  title: Not Found
+  status: 404
+  detail: No persons found with lastName Smit
+  instance: /v1/familiebanden/achternamen/Smit

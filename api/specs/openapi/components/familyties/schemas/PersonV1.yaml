@@ -1,0 +1,31 @@
+title: Person
+description: A person in the family tree.
+type: object
+required:
+  - id
+  - firstName
+  - lastName
+properties:
+  id:
+    title: Id
+    description: The person's identifier.
+    type: string
+    format: uuid
+    minLength: 36
+    maxLength: 36
+    examples:
+      - 3f2c8a4e-6b1d-4c7a-9e5f-2a8b7c6d5e41
+  firstName:
+    title: First Name
+    description: The person's first name.
+    type: string
+    minLength: 1
+    examples:
+      - Jan
+  lastName:
+    title: Last Name
+    description: The person's last name.
+    type: string
+    minLength: 1
+    examples:
+      - Smit

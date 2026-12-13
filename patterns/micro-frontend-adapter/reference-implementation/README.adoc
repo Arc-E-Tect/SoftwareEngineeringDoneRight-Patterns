@@ -1,0 +1,174 @@
+= Micro-Frontend Adapter: reference implementation
+:toc: left
+:toc-title: Contents
+:toclevels: 2
+:icons: font
+:source-highlighter: rouge
+
+[NOTE]
+.Where the links in this document go
+====
+`↗` leads to an external site, `→` to another file in this repository, and `§` to a section of this same file.
+====
+
+[WARNING]
+.Not production software
+====
+This is a reference implementation of the link:../README.adoc[Micro-Frontend Adapter pattern →].
+It deliberately omits security: there is no authentication, no authorisation, no transport security, no secrets handling and no hardening of the runtime.
+Do not use it as-is in production.
+====
+
+The adapter between the family-ties micro-frontend and the family-ties microservice.
+The micro-frontend's contract uses Dutch member names and the microservice's uses English ones; the adapter translates between them in both directions, as one part of the Frontend Anti-Corruption Layer.
+It is a Spring Boot service that follows Hexagonal Architecture.
+
+This project shows the pattern with one adapter; link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[`sedr-micro-frontend-adapter-framework` ↗] shows how to make an adapter reusable across many, with its examples.
+This project is derived from that repository's payload-shaping example at commit link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework/tree/67e0d7c790adfdc0e41ef223e5537b154617f260[`67e0d7c790adfdc0e41ef223e5537b154617f260` ↗], with the improvements that link:../../../docs/code-review/code-review-mfa-source-2026-12-12.adoc[the review of that source →] led to.
+
+== What it does
+
+The adapter checks each request of the micro-frontend against the contract, routes it to the microservice's operation, translates its body from the micro-frontend's Dutch members into the microservice's English ones, and answers the micro-frontend with what the microservice answers, translated back, its status included.
+
+[cols="2,3",options="header"]
+|===
+|The micro-frontend asks |The adapter asks the microservice
+
+|`POST /v1/familiebanden`
+|`POST /v1/familyties`
+
+|`GET /v1/familiebanden/achternamen/{achternaam}?pagina&grootte`
+|`GET /v1/familyties/lastnames/{lastName}?page&size`
+
+|`DELETE /v1/familiebanden/achternamen/{achternaam}?voornaam`
+|`DELETE /v1/familyties/lastnames/{lastName}?firstname`
+
+|`POST /v1/familiebanden/relaties`
+|`POST /v1/familyties/relationships`
+
+|`GET /v1/familiebanden/relaties/{soort}/achternamen/{achternaam}`
+|`GET /v1/familyties/relationships/{type}/lastnames/{lastName}`
+|===
+
+* Path values pass unchanged, still encoded.
+A query parameter the operation does not declare is dropped.
+* Only the headers the contract declares cross the adapter: a request carries its `Content-Type` and `Accept`, and a response its `Content-Type`.
+The HTTP client sets `Host` and `Content-Length` itself.
+* A request that matches no operation is answered by the adapter, without asking the microservice: `404` for a path the contract does not have, and `405` with `Allow` for a method the path does not offer.
+* A request that breaks the contract is answered by the adapter, without asking the microservice: `400` with each violation and where it is, for a body or parameter the contract does not allow; `415` for a body that is not `application/json`; and `406` for an `Accept` that admits neither JSON nor Problem Details.
+The adapter checks only what the contract says, and leaves every business rule to the microservice.
+* The adapter reads the microservice's answers as a tolerant reader: a member the microservice's contract does not declare is left out, but a member it requires must be there and keep its constraints.
+An answer that cannot be translated is answered `502`.
+* An error of the microservice, from `400`, keeps its status and becomes the problem the micro-frontend's contract declares for it: invalid-request for `400`, not-found for `404`, conflict for `409`, unsupported-media-type for `415` and internal-server-error for `500`; any other status has the problem type `about:blank`.
+Below `500` the detail is the microservice's message; from `500` it is a fixed text, so nothing of the microservice's insides reaches the micro-frontend.
+* A microservice that does not answer in time is answered `504`, and one that cannot be reached `502`: a connection that is not made within the time to connect in counts as one that cannot be reached.
+* Anything that fails unexpectedly is answered `500` with the internal-server-error problem, which says nothing of what failed.
+* The adapter's own answers carry the contract's problem types as RFC 9457 Problem Details, and no problem is stored: each carries `Cache-Control: no-store`.
+
+== Configuration
+
+[cols="2,1,3",options="header"]
+|===
+|Setting |Default |What it is
+
+|`familyties.mfa.microservice.base-url`
+|`http://localhost:8081`
+|The base URL of the family-ties microservice, without a trailing slash: the local address its contract declares.
+
+|`familyties.mfa.microservice.connect-timeout`
+|`1s`
+|How long the adapter waits to connect to the microservice; it must be shorter than `timeout`.
+
+|`familyties.mfa.microservice.timeout`
+|`5s`
+|How long the adapter waits for the microservice's answer, connecting included.
+|===
+
+== Build and test
+
+Requirements: Java 25, and Node 24 with npm.
+The Gradle wrapper downloads Gradle itself, and the build provisions the Java toolchain when it is missing.
+
+The adapter implements the `micro-frontend-adapter` contract, at the `apiContractVersion` in `gradle.properties`, and calls the microservice's `family-ties` contract, at its `familyTiesContractVersion`.
+The build publishes both from the specification library in link:../../../api/README.adoc[`api/` →] with the API-Only Publisher, which is why it needs Node, and the API-Only Subscriber fetches them and checks them against `apionly.lock`.
+OpenAPI Generator generates the models of both into `build/`, for the adapter that translates one into the other.
+
+[source,console]
+----
+./gradlew build
+----
+
+`build` runs every test suite, the coverage gate, the mutation gate and the architecture rules:
+
+[cols="1,3",options="header"]
+|===
+|Suite |What it covers
+
+|`test`
+|Unit tests: one class at a time, everything outside it mocked, no Spring context.
+They carry both quality gates: 100% coverage of the project's own code, and a 100% mutation score with PIT, so every behaviour is verified and not just run.
+
+|`testComponent`
+|Component tests: the use case with the HTTP client, against a microservice in WireMock, no Spring context.
+
+|`testContract`
+|Contract tests: the running adapter against the micro-frontend's contract, generated by the https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-API/tree/main/api-only-transcriberj[API-Only TranscriberJ ↗] from the subscribed contract, with a microservice in WireMock.
+Every case runs through Spring REST Docs: the successful requests, the unknown paths, the requests the adapter does not accept, and an invalid request for each constraint of the contract that can be broken on its own.
+The TranscriberJ's report is in `build/reports/transcriberj`.
+
+|`testSystem`
+|System tests: Cucumber features that play the micro-frontend, against the adapter on a random port and a microservice in WireMock.
+
+|`testArchitecture`
+|Architecture tests from the https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle[Architecture Validator ↗]: its built-in Hexagonal rules and the Spring rule pack.
+Their reports are in `build/reports/architecture-validator`.
+|===
+
+== Run
+
+[source,console]
+----
+./gradlew bootRun
+----
+
+The adapter listens on port 8080 and asks the microservice at `familyties.mfa.microservice.base-url`.
+The family-ties microservice is not part of this repository; without it, a request that matches the contract is answered `502`:
+
+[source,console]
+----
+$ curl -i http://localhost:8080/v1/familiebanden/achternamen/Smit
+HTTP/1.1 502
+Cache-Control: no-store
+Content-Type: application/problem+json
+
+{"detail":"The service behind this API could not be reached.","status":502,"title":"Bad Gateway","type":"https://api.example.com/problems/bad-gateway"}
+----
+
+A request that breaks the contract is answered by the adapter itself, microservice or not:
+
+[source,console]
+----
+$ curl -i -X POST -H 'Content-Type: application/json' -d '{"voornaam":"Jan"}' http://localhost:8080/v1/familiebanden
+HTTP/1.1 400
+Cache-Control: no-store
+Content-Type: application/problem+json
+
+{"detail":"The request does not match the contract.","status":400,"title":"Invalid Request","type":"https://api.example.com/problems/invalid-request","errors":[{"message":"must not be null","context":"/achternaam"}]}
+----
+
+== Known limitations
+
+Besides the security it deliberately omits, the example shows the pattern with one adapter and leaves out what a production adapter, or a set of them, would need to decide on.
+The link:../../../docs/decision-log.adoc[decision log →] has the reasons for what it does show.
+
+* There is no authentication or authorisation between the micro-frontend and the adapter, nor between the adapter and the microservice; the pattern places API keys, scopes, mutual TLS and the exchange of the micro-frontend's token for one the microservice accepts at this boundary.
+* There is no circuit breaker: every request that reaches the adapter is forwarded to the microservice, however often it has just failed.
+* There is no auditing of what each capability does, and no feature flags.
+* There is one adapter, for one channel; a microservice with a channel each would have an adapter each.
+* There is one version of the micro-frontend's contract; an adapter that keeps a deprecated version alive during a migration is not shown.
+* What makes an adapter reusable across many, a framework with its configuration, is shown in link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[`sedr-micro-frontend-adapter-framework` ↗], not here.
+
+== Versioning
+
+The version is in `gradle.properties`.
+The CI build calculates the next version with semantic-release from the commits that touch this project, and builds with it; no version is released or published.

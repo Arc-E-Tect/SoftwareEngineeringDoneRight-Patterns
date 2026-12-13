@@ -1,0 +1,169 @@
+= Verification report: Micro-Frontend Adapter
+:toc: left
+:toc-title: Contents
+:toclevels: 2
+:icons: font
+
+[NOTE]
+.Where the links in this document go
+====
+`↗` leads to an external site, `→` to another file in this repository, and `§` to a section of this same file.
+====
+
+This report checks the Micro-Frontend Adapter reference implementation against every requirement of the brief that replicated it into this repository.
+Each requirement is met, met with an exception that the link:decision-log.adoc[decision log →] records and the maintainer approved, or still open, with what it waits for.
+
+The checks ran on 2026-12-13, on a fresh clone of the `micro-frontend-adapter` branch at `8801303`, with no build cache and nothing left over from an earlier build.
+
+== The builds
+
+[cols="2,1,3",options="header"]
+|===
+|Build |Result |What it ran
+
+|`api/`
+|Passed
+|`npm ci`, then the API-Only Publisher's `build`, `lint` and `check`; `lint` reports the accepted warnings and no errors.
+
+|`patterns/micro-frontend-adapter/reference-implementation`
+|Passed
+|`./gradlew clean build --no-build-cache`: 251 unit tests, 17 component tests, 67 contract tests, 33 system scenarios and 34 architecture tests, none skipped and none failing; coverage at 100%, all 215 mutants killed.
+|===
+
+The Domain Validation projects are not affected: the branch adds new targets and components to `api/` and changes none that they subscribe to.
+
+An earlier fresh clone, at `6c90c97`, failed once in `testComponent`: with parallel Gradle, a unit test's HTTP server and a component test's WireMock shared a port number on different addresses, and the component test was answered by the wrong one.
+Commit `8801303` binds every test server to `127.0.0.1` and calls it there; six clean builds in a row passed before this run.
+
+== The brief's "Done when"
+
+[cols="3,1,4",options="header"]
+|===
+|Requirement |Status |Evidence
+
+|`patterns/micro-frontend-adapter/` exists with its README, the pattern document, and one project that builds, tests and runs on its own
+|Met
+|link:../patterns/micro-frontend-adapter/README.adoc[The pattern's README →] and link:../patterns/micro-frontend-adapter/reference-implementation/README.adoc[the reference implementation →], a standalone Gradle build with its own wrapper and settings, run with `./gradlew bootRun`; link:../patterns/micro-frontend-adapter/micro-frontend-adapter-pattern.adoc[the pattern document →] is the maintainer's article, added after this run, as <<open,Open §>> records.
+
+|The project shows the adapter translating between the Dutch and English contracts, verified by tests at every level this repository uses
+|Met
+|Unit, component, contract, system and architecture tests, as <<testing,Testing §>> shows.
+
+|All dependencies at their latest stable versions, managed the way this repository manages them
+|Met
+|`./gradlew refreshVersions` on the clone found no update for any dependency or plugin; every alias in the catalogue ends in `-sedr`, and the Spring Boot BOM manages the rest.
+
+|The documentation explains the relation to the source repository, its commit included
+|Met
+|Both READMEs say that this project shows the pattern and link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[`sedr-micro-frontend-adapter-framework` ↗] shows how to make it reusable; the reference implementation's README names commit `67e0d7c790adfdc0e41ef223e5537b154617f260`.
+
+|The code review report, the review index and the decision log are up to date
+|Met
+|link:code-review/code-review-mfa-source-2026-12-12.adoc[The review of the source →], link:code-review/README.adoc[the review index →] and link:decision-log.adoc[the decision log →]'s _Micro-Frontend Adapter_ section.
+The index links each finding to the pull request that addresses it, link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
+
+|The root and patterns indexes list the new pattern
+|Met
+|link:../README.adoc[The root README →] lists the pattern and its reference implementation; link:../patterns/README.adoc[the patterns index →] lists both.
+
+|The source repository is unchanged apart from what was explicitly approved
+|Met
+|Its clone is at `67e0d7c`, clean, with no other worktree; nothing was approved to change, and the maintainer decided that it gets no pointer to this repository.
+
+|Every pull request was opened only after confirmation
+|Met
+|The whole pattern is one branch, opened as one pull request after confirmation.
+|===
+
+== Platform and tools
+
+[cols="3,1,4",options="header"]
+|===
+|Requirement |Status |Evidence
+
+|Java 25, Gradle with the wrapper committed
+|Met
+|`java.toolchain.languageVersion = JavaLanguageVersion.of(25)`, Gradle 9.9.4 in `gradle/wrapper/gradle-wrapper.properties`; the foojay resolver provisions the toolchain.
+
+|Spring Boot
+|Met
+|Spring Boot 4.2.0, its BOM as a Gradle platform.
+
+|API-Only Publisher, Subscriber and TranscriberJ
+|Met
+|The Publisher builds the `micro-frontend-adapter` and `family-ties` contracts from `api/`; the Subscriber 0.4.7 fetches both against `apionly.lock`; the TranscriberJ 0.21.2 with its REST Docs emitter 0.5.2 generates the contract tests.
+
+|OpenAPI Generator, models only, into `build/`
+|Met
+|OpenAPI Generator 7.28.0 generates the models of both contracts; generated code is never edited.
+
+|Hexagonal Architecture, verified
+|Met
+|Architecture Validator 5.0.2 with `hexagonal-spring-rules` 2.0.1: 34 architecture tests, none failing.
+
+|The CI build is hardened
+|Met
+|The workflow has `permissions: contents: read`, pins every action to a full commit SHA, and checks out with `persist-credentials: false`.
+|===
+
+[#testing]
+== Testing
+
+[cols="3,1,4",options="header"]
+|===
+|Requirement |Status |Evidence
+
+|The test taxonomy: unit, component, contract and system tests
+|Met
+|Suites `test`, `testComponent`, `testContract` and `testSystem`, plus the validator's `testArchitecture`.
+
+|100% coverage of non-generated code
+|Met
+|JaCoCo's instruction, branch, line, method and class counters at 100%; only generated code is excluded.
+
+|Unit tests that verify behaviour, not just run it
+|Met
+|PIT with `STRONGER` mutators and a 100% mutation-score gate: all 215 mutants killed.
+
+|One assertion per test, and `@DisplayName` on every test
+|Met
+|Every test method asserts once and carries a display name; the generated contract tests carry their own.
+
+|Contract tests through the TranscriberJ
+|Met
+|67 cases: 6 successes, 3 unknown paths, 5 unacceptable `Accept` headers, 2 unsupported media types and 51 invalid requests.
+The 23 declared responses that depend on how the microservice behaves are covered by the unit, component and system tests.
+|===
+
+=== What the features cover
+
+[cols="2,3",options="header"]
+|===
+|Feature |What it shows
+
+|`pass-through.feature`
+|The microservice's answer reaches the micro-frontend with its status, and only the headers the contract declares cross the adapter.
+
+|`routing.feature`
+|Each of the micro-frontend's operations reaches the microservice's, query parameters renamed; a path the contract does not have is `404`, a method it does not offer `405` with `Allow`.
+
+|`validation.feature`
+|A request that breaks the contract is `400` with each violation and where it is, titled _Invalid Request_; a body that is not JSON `415`; an `Accept` that admits neither JSON nor Problem Details `406`; none reaches the microservice.
+
+|`translation.feature`
+|Dutch members become English ones and back, without the members the micro-frontend's contract does not declare; the microservice's errors become the contract's problems, with its message below `500` and a fixed text from `500`; an answer that breaks the microservice's contract is `502`.
+
+|`fallback.feature`
+|A microservice that answers too late is `504`, one that cannot be reached `502`, and no problem is stored.
+|===
+
+[#open]
+== Open
+
+[cols="2,3",options="header"]
+|===
+|Item |What it waits for
+
+|The seed tag
+|The merge: the reference implementation's first tag is set on `main` after it.
+|===

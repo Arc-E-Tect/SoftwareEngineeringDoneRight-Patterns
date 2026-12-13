@@ -1,0 +1,8 @@
+name: soort
+in: path
+required: true
+description: The kind of relationship, a value the adapter passes on unchanged.
+schema:
+  type: string
+  pattern: "^[a-z]+$"
+example: parent

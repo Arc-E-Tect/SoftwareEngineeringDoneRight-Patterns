@@ -1,0 +1,5 @@
+- url: https://api.example.com
+  description: The adapter as the API gateway exposes it, in the outer domain. The host is an example; the reference implementation is not deployed.
+- url: http://localhost:8080
+  description: The reference implementation, running locally.
+  x-internal: true

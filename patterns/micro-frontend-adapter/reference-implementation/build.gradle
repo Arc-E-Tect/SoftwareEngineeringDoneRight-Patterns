@@ -1,0 +1,373 @@
+/*
+ * Micro-Frontend Adapter reference implementation: the adapter between the family-ties micro-frontend
+ * and the family-ties microservice.
+ * The version comes from gradle.properties; CI replaces it with the calculated next version.
+ */
+import javax.inject.Inject
+
+import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    id 'java'
+    id 'jacoco'
+    alias(libs.plugins.spring.boot.sedr)
+    alias(libs.plugins.api.only.subscriber.sedr)
+    alias(libs.plugins.api.only.transcriberj.sedr)
+    alias(libs.plugins.openapi.generator.sedr)
+    alias(libs.plugins.pitest.sedr)
+    alias(libs.plugins.architecture.validator.sedr)
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+// The Spring Boot BOM as a Gradle platform, in every configuration that takes a managed dependency.
+// Not the dependency-management plugin: it turns every version a build declares into a managed one.
+def springBootBom = dependencies.platform(SpringBootPlugin.BOM_COORDINATES)
+
+dependencies {
+    implementation springBootBom
+    implementation libs.spring.boot.starter.webmvc.sedr
+    implementation libs.spring.boot.starter.restclient.sedr
+    // Bean Validation, which the models generated from the micro-frontend's contract carry.
+    implementation libs.spring.boot.starter.validation.sedr
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The contracts
+//
+// The adapter implements the micro-frontend-adapter contract at apiContractVersion and calls the
+// family-ties contract at familyTiesContractVersion, both in gradle.properties. The API-Only Publisher
+// builds them from the specification library in api/ and publishes them to that library's file
+// channel; the API-Only Subscriber fetches them from there, checks them against apionly.lock, and puts
+// them on the classpath. No copy of a contract lives in src/, and nothing the Publisher builds is
+// committed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+def contractTarget = 'micro-frontend-adapter'
+def microserviceTarget = 'family-ties'
+def apiLibrary = layout.projectDirectory.dir('../../../api')
+def npmCommand = System.getProperty('os.name').toLowerCase().contains('windows') ? 'npm.cmd' : 'npm'
+
+def installApiOnlyPublisher = tasks.register('installApiOnlyPublisher', Exec) {
+    group = 'api contracts'
+    description = 'Installs the pinned API-Only Publisher into api/ (npm ci).'
+    workingDir apiLibrary
+    commandLine npmCommand, 'ci', '--no-audit', '--no-fund'
+    inputs.files(apiLibrary.file('package.json'), apiLibrary.file('package-lock.json'))
+        .withPropertyName('manifests')
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // npm writes this file on every install; it stands in for node_modules, which is too large to fingerprint.
+    outputs.file(apiLibrary.file('node_modules/.package-lock.json')).withPropertyName('installation')
+}
+
+/** Builds the contracts with the API-Only Publisher and publishes them to the file channel. */
+@CacheableTask
+abstract class PublishApiContracts extends DefaultTask {
+
+    /** Where the Publisher runs: the directory holding apionly.yaml. */
+    @Internal
+    abstract DirectoryProperty getSpecificationsDirectory()
+
+    @Internal
+    abstract Property<String> getNpm()
+
+    /** The Publisher targets to build. */
+    @Input
+    abstract ListProperty<String> getTargets()
+
+    /** Everything the contracts are built from: fragments, configuration and the pinned toolchain. */
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getSpecificationFiles()
+
+    /** The file channel, which the Subscriber reads. */
+    @OutputDirectory
+    abstract DirectoryProperty getChannelDirectory()
+
+    @Inject
+    abstract ExecOperations getExecOperations()
+
+    @TaskAction
+    void publish() {
+        targets.get().each { name ->
+            def target = ['--target', name]
+            [['build'] + target, ['publish'] + target + ['--channel', 'file']].each { command ->
+                execOperations.exec { spec ->
+                    spec.workingDir = specificationsDirectory.get().asFile
+                    spec.commandLine([npm.get(), 'run', '--silent', 'apionly', '--'] + command)
+                }
+            }
+        }
+    }
+}
+
+def publishApiContracts = tasks.register('publishApiContracts', PublishApiContracts) {
+    group = 'api contracts'
+    description = "Builds the ${contractTarget} and ${microserviceTarget} contracts and publishes them to the file channel of api/."
+    dependsOn(installApiOnlyPublisher)
+    specificationsDirectory = apiLibrary
+    npm = npmCommand
+    targets = [contractTarget, microserviceTarget]
+    specificationFiles.from(apiLibrary.asFileTree.matching {
+        include 'specs/**', 'apionly.yaml', '.redocly.lint.yaml', 'package-lock.json'
+    })
+    channelDirectory = apiLibrary.dir('build/publish')
+}
+
+apiOnlySubscriber {
+    channel {
+        // The specification library lives in this repository: the contracts are read from the
+        // directory the Publisher wrote, not from a registry. The Subscriber still unpacks them and
+        // checks them, so the adapter is built against contracts it cannot edit.
+        type = 'file'
+        directory = apiLibrary.dir('build/publish').asFile.absolutePath
+    }
+    subscribe(contractTarget)
+    subscribeAsClient(microserviceTarget) {
+        apiContractVersion = providers.gradleProperty('familyTiesContractVersion')
+    }
+}
+
+tasks.withType(com.arc_e_tect.gradle.apionly.subscriber.FetchApiSpecTask).configureEach {
+    dependsOn(publishApiContracts)
+}
+
+// The models of both contracts, generated into the translation adapter, which maps one onto the other:
+// the micro-frontend's into its familiebanden package and the microservice's into its familyties
+// package. Only the models are generated: the adapter's controller is not generated, because one
+// controller hands every request to the use case.
+def generatedModels = [
+    (contractTarget)    : 'com.arc_e_tect.familyties.mfa.adapter.outbound.translation.familiebanden',
+    (microserviceTarget): 'com.arc_e_tect.familyties.mfa.adapter.outbound.translation.familyties',
+]
+
+def generateModels = generatedModels.collect { target, targetPackage ->
+    tasks.register("generate${target.split('-').collect { it.capitalize() }.join()}Models", GenerateTask) {
+        group = 'api contracts'
+        description = "Generates the models of the ${target} contract."
+        generatorName = 'spring'
+        inputSpec = apiOnlySubscriber.subscription(target).openapi
+        outputDir = layout.buildDirectory.dir("generated/openapi/${target}")
+        modelPackage = targetPackage
+        globalProperties = [models: '']
+        configOptions = [
+            useBeanValidation                     : 'true',
+            openApiNullable                       : 'false',
+            documentationProvider                 : 'source',
+            annotationLibrary                     : 'none',
+            useSpringBoot4                        : 'true',
+            useJackson3                           : 'true',
+            generateJsonIncludeAnnotations        : 'true',
+            generateJsonSetterNullsAnnotations    : 'true',
+            optionalNonNullPropertyJsonSetterNulls: 'FAIL',
+            // The same contract gives the same code, so the build cache can reuse it.
+            hideGenerationTimestamp               : 'true',
+        ]
+    }
+}
+
+generateModels.each { generate ->
+    sourceSets.main.java.srcDir(generate.flatMap { it.outputDir.dir('src/main/java') })
+}
+
+// The API-Only TranscriberJ derives the contract cases from the contract the adapter implements, and
+// generates the contract tests the testContract suite runs: Spring REST Docs tests of every HTTP case.
+apiOnlyTranscriberJ {
+    subscription(contractTarget) {
+        basePackage = 'com.arc_e_tect.familyties.mfa.contract'
+        sourceSets = ['testContract']
+        emitter('restdocs') {
+            options = [tests: 'true']
+        }
+    }
+}
+
+dependencies {
+    transcriberjEmitters libs.api.only.transcriberj.restdocs.sedr
+}
+
+testing {
+    suites {
+        // Unit tests: one class at a time, everything outside it mocked; never a Spring context.
+        test {
+            useJUnitJupiter(libs.versions.junit.sedr.get())
+            dependencies {
+                implementation springBootBom
+                // For the one static call a unit test cannot avoid otherwise: SpringApplication.run.
+                implementation libs.mockito.core.sedr
+                // A request for the controller to answer, and a server for the HTTP client to call,
+                // without a Spring context.
+                implementation libs.spring.test.sedr
+                // The matchers MockRestServiceServer's expectations are written with.
+                implementation libs.hamcrest.sedr
+            }
+        }
+
+        // Component tests: the use case with the translation and the HTTP client, against a microservice
+        // in WireMock; never a Spring context.
+        testComponent(JvmTestSuite) {
+            useJUnitJupiter(libs.versions.junit.sedr.get())
+            dependencies {
+                implementation project()
+                implementation springBootBom
+                implementation libs.spring.boot.starter.restclient.sedr
+                implementation libs.wiremock.standalone.sedr
+            }
+            targets.configureEach {
+                testTask.configure {
+                    shouldRunAfter(test)
+                }
+            }
+        }
+
+        // Contract tests: the running adapter against the contract it implements, from the TranscriberJ's
+        // generated classes, through Spring REST Docs and WebTestClient, with a microservice in WireMock.
+        testContract(JvmTestSuite) {
+            useJUnitJupiter(libs.versions.junit.sedr.get())
+            dependencies {
+                implementation project()
+                implementation springBootBom
+                implementation libs.spring.boot.starter.test.sedr
+                implementation libs.spring.restdocs.webtestclient.sedr
+                implementation libs.wiremock.standalone.sedr
+            }
+            targets.configureEach {
+                testTask.configure {
+                    shouldRunAfter(testComponent)
+                }
+            }
+        }
+
+        // System tests: Cucumber features that play the micro-frontend, against the adapter on a random port
+        // and a microservice in WireMock.
+        testSystem(JvmTestSuite) {
+            useJUnitJupiter(libs.versions.junit.sedr.get())
+            dependencies {
+                implementation project()
+                implementation springBootBom
+                implementation libs.spring.boot.starter.test.sedr
+                implementation.bundle(libs.bundles.cucumber.sedr)
+                implementation libs.wiremock.standalone.sedr
+            }
+            targets.configureEach {
+                testTask.configure {
+                    shouldRunAfter(testContract)
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn testing.suites.testComponent, testing.suites.testContract, testing.suites.testSystem
+}
+
+// Mockito instruments classes with its own agent, attached at start-up rather than at run time,
+// which the JDK warns about and will refuse.
+configurations {
+    mockitoAgent
+}
+
+dependencies {
+    mockitoAgent springBootBom
+    mockitoAgent(libs.mockito.core.sedr) {
+        transitive = false
+    }
+}
+
+def mockitoAgentPath = configurations.mockitoAgent.elements.map { it.first().asFile.absolutePath }
+
+tasks.named('test', Test) {
+    jvmArgumentProviders.add(new MockitoAgent(path: mockitoAgentPath))
+}
+
+class MockitoAgent implements CommandLineArgumentProvider {
+    @Internal
+    Provider<String> path
+
+    @Override
+    Iterable<String> asArguments() {
+        ["-javaagent:${path.get()}".toString()]
+    }
+}
+
+// Coverage: 100% of the project's own code, measured on the unit tests alone. Generated code is
+// excluded; nothing else is.
+def generatedCode = ['**/adapter/outbound/translation/familiebanden/**', '**/adapter/outbound/translation/familyties/**']
+
+tasks.named('test') {
+    finalizedBy 'jacocoTestReport'
+}
+
+tasks.named('jacocoTestReport') {
+    classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching { exclude generatedCode })
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching { exclude generatedCode })
+    violationRules {
+        rule {
+            ['INSTRUCTION', 'BRANCH', 'LINE', 'METHOD', 'CLASS'].each { measured ->
+                limit {
+                    counter = measured
+                    minimum = 1.0
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'jacocoTestCoverageVerification'
+}
+
+// Mutation testing: every mutant of the project's own code must be killed by a unit test, so that a
+// test which runs code without checking its result fails the build. Coverage shows what the unit tests
+// run; the mutation score shows what they verify.
+pitest {
+    pitestVersion = libs.versions.pitest.sedr.get()
+    junit5PluginVersion = libs.versions.pitest.junit5.sedr.get()
+    targetClasses = ['com.arc_e_tect.familyties.mfa.*']
+    excludedClasses = ['com.arc_e_tect.familyties.mfa.adapter.outbound.translation.familiebanden.*',
+                       'com.arc_e_tect.familyties.mfa.adapter.outbound.translation.familyties.*']
+    jvmArgs = mockitoAgentPath.map { ["-javaagent:${it}".toString()] }
+    testSourceSets = [sourceSets.test]
+    mutators = ['STRONGER']
+    mutationThreshold = 100
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
+}
+
+tasks.named('check') {
+    dependsOn 'pitest'
+}
+
+// Architecture: the Architecture Validator's built-in Hexagonal rules and the Spring rule pack.
+architectureValidator {
+    basePackage = 'com.arc_e_tect.familyties.mfa'
+    junitVersion = libs.versions.junit.sedr.get()
+    hexagonalArchitecture {
+        namingConventionsEnabled = true
+    }
+}
+
+dependencies {
+    testArchitectureImplementation libs.hexagonal.spring.rules.sedr
+}
+
+tasks.named('check') {
+    dependsOn 'testArchitecture'
+}

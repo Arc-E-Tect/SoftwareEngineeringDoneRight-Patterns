@@ -1,0 +1,7 @@
+summary: The microservice could not be reached.
+value:
+  type: https://api.example.com/problems/bad-gateway
+  title: Bad Gateway
+  status: 502
+  detail: The service behind this API could not be reached.
+  instance: /v1/familiebanden/achternamen/Smit

@@ -1,0 +1,7 @@
+description: The problem is never stored, so that a cached problem never hides what changed since, and because it can name persons.
+required: true
+schema:
+  type: string
+  const: no-store
+  examples:
+    - no-store

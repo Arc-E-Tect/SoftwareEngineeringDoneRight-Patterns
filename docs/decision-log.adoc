@@ -29,6 +29,19 @@ Pull requests are squash-merged, so the cycle is visible on the pull-request bra
 |Code reviews live in `docs/code-review/`: the prompt, one report per review, and an index of the reviews and of what came of each finding.
 The prompt declares a `:prompt-version:` and keeps a history; a report records the prompt's version and its blob ID, which names the exact text whatever the merge strategy, as a squash merge leaves no commit of an intermediate version on `main`.
 A report stays as the review wrote it; the index links a finding to the pull requests that addressed it and the review that verified it.
+
+|2026-12-12
+|A review can have source code outside this repository as its subject, when a pattern's reference implementation is derived from it, so that the improvements accepted are built in rather than copied and fixed later.
+It runs the review prompt unchanged, version 2, with its inputs naming the source repository and commit, the perspective of a reference implementation, and two more fields per finding, the effort and whether to do it in the new project; the prompt asks for its values to be filled in, so it does not change for one use.
+Its report is `code-review-<subject>-<date>.adoc`, the first being `code-review-mfa-source-2026-12-12.adoc`.
+
+|2026-12-12
+|The review index has a _Subject_ column, and a review compares against the latest earlier review of the same subject only, so a review of this repository never takes a review of outside source as its baseline.
+The findings of a review of outside source share the index's findings table, with IDs of their own (`MFA-SRC-001` onwards), and are addressed by pull requests of the reference implementation that takes them up.
+
+|2026-12-12
+|The Micro-Frontend Adapter arrives in one pull request, opened when the pattern is complete, so that the new pattern reaches `main` whole; its phases are commits on one branch, still in the TDD cycle, and the branch is pushed as it grows.
+This supersedes, for this pattern, one branch and pull request per phase.
 |===
 
 == Repository and hardening
@@ -599,4 +612,221 @@ So the contract tests have the invalid-request case `header-Idempotency-Key-requ
 
 |2026-11-18
 |Code review edit (API-001): the status table has a row for a media type the operation does not declare, `406` or `415` with Problem Details; the snippet of the contract stays illustrative and does not declare them.
+|===
+
+== Micro-Frontend Adapter
+
+[cols="1,4",options="header"]
+|===
+|Date |Decision
+
+|2026-12-12
+|The Micro-Frontend Adapter's reference implementation is derived from link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework/tree/67e0d7c790adfdc0e41ef223e5537b154617f260[`Arc-E-Tect/sedr-micro-frontend-adapter-framework` at commit `67e0d7c790adfdc0e41ef223e5537b154617f260` ↗]: its payload-shaping example and the parts of its framework that example uses.
+The source repository stays the home of the reusable framework and its examples, and is not changed by this work.
+
+|2026-12-12
+|Layout: `patterns/micro-frontend-adapter/` holds `README.adoc`, `micro-frontend-adapter-pattern.adoc` and one project, `reference-implementation/`.
+The Gradle project is `micro-frontend-adapter-reference-implementation`, in group `com.arc-e-tect.patterns`, as Domain Validation's is.
+
+|2026-12-12
+|Package root `com.arc_e_tect.familyties.mfa`: the bounded context the adapter belongs to, the family ties of the microservice behind it, followed by `mfa`, so the package shows that an adapter serves one bounded context.
+
+|2026-12-12
+|The pattern is built in this order, each step as commits on the one branch: the pattern folder and the indexes; the project skeleton; the API specifications, before the slices that implement them, as for Domain Validation; a request passed through unchanged; routing; the translation; the timeout and fallback; the release configuration; and the finish, with the single pull request.
+Security has no step, as the reference implementation has none.
+
+|2026-12-12
+|The pattern document, `micro-frontend-adapter-pattern.adoc`, is the Substack article version of the pattern, which is not published yet; the whitepaper is not used for it.
+It is stored as received first, and every change these decisions require is then proposed as a diff for approval, as for Domain Validation's document.
+Until the article is in, the pattern's README and the indexes do not link to the document, and the build goes on without it.
+
+|2026-12-12
+|Test suites: `test` (unit) with one assertion per test and 100% JaCoCo and 100% PIT, without exclusions; `testComponent`, the use case with the translation and the HTTP client against a microservice in WireMock; `testSystem`, Cucumber features that play the micro-frontend, against the adapter on a random port and a microservice in WireMock; and `testArchitecture` (code review finding MFA-SRC-011).
+`testContract` exists only if the adapter's API specification becomes a target of the shared `api/` library, which is decided when that slice is reached.
+
+|2026-12-12
+|Every status the microservice answers reaches the micro-frontend, with its headers and body; the adapter answers `502` only for a microservice that cannot be reached or does not answer HTTP (MFA-SRC-001).
+
+|2026-12-12
+|The adapter answers its own problems as RFC 9457 Problem Details, declared in its contract, as Domain Validation does (MFA-SRC-002).
+
+|2026-12-12
+|The translation is per operation: a transformer declares the operations it supports, by method and path, and maps the members of their schemas, arrays included.
+A request body the adapter cannot translate is refused with `400`, and a response it cannot translate is answered `502`, each with Problem Details (MFA-SRC-003).
+
+|2026-12-12
+|This repository's hexagonal packages, with a core free of Spring and Jackson, the JSON translation in an adapter, the wiring in `configuration`, and the Architecture Validator's rules in `testArchitecture` (MFA-SRC-004).
+Where the translation's interfaces live, an outbound port that the core drives being the recommended reading, is settled with the slice that needs them.
+
+|2026-12-12
+|The `RequestValidator` extension point stays, with its Javadoc limited to checking that a request keeps the micro-frontend's contract, as an adapter applies no domain logic; the reference-data cache stays out, as the brief excludes it (MFA-SRC-005).
+
+|2026-12-12
+|The inbound port takes a command and returns a sealed result with one record per way a forwarded request can end, which the controller switches over; their names are decided with the slice (MFA-SRC-006).
+
+|2026-12-12
+|Headers cross the adapter by allow list, the content type, `Accept` and what the contract declares, and the HTTP client sets `Host` (MFA-SRC-007).
+
+|2026-12-12
+|The reference implementation shows the `RoutingStrategy` extension point with a path-mapping table, so the adapter's paths are not the microservice's (MFA-SRC-008, the brief's decision point on route mapping).
+
+|2026-12-12
+|The outbound client has a response timeout; a microservice that does not answer in time is answered `504`, and one that cannot be reached `502`, each with Problem Details, as outcomes of the sealed result.
+A circuit breaker is described in the pattern document, not built (MFA-SRC-009).
+
+|2026-12-12
+|The outbound client is Spring's `RestClient`, with a status handler that does not throw, and the project has no reactive stack (MFA-SRC-010).
+
+|2026-12-12
+|The project starts on the latest stable versions: Java 25, Spring Boot 4.2.0, Gradle 9.9.4 with the distribution's checksum, the Architecture Validator 5.0.2 and its Spring rule pack 2.0.1, managed with refreshVersions (MFA-SRC-012).
+This supersedes "Spring Boot: the latest stable 4.1.x": the rule is the latest stable Spring Boot, and the Domain Validation projects follow with the dependency updater's next run.
+
+|2026-12-12
+|Jackson 3, with the mapper Spring Boot configures, rather than the source's Jackson 2 workaround (MFA-SRC-013, the brief's decision point on behaviour-changing upgrades).
+
+|2026-12-12
+|No credential configuration is taken over from the source; the source repository is not changed (MFA-SRC-014).
+
+|2026-12-12
+|The project's README states what the build verifies and nothing more, and every setting names something that exists (MFA-SRC-015).
+
+|2026-12-12
+|The reference implementation has no security, as every reference implementation in this repository, and no stand-ins for it in the core; the pattern document describes the pattern's security model (MFA-SRC-016, the brief's decision point on security).
+
+|2026-12-12
+|Feature flags, an adapter per channel, keeping a deprecated version during a migration and per-capability auditability are not built; the pattern document and the README name them as not shown (MFA-SRC-017).
+
+|2026-12-12
+|Both contracts are targets of the shared `api/` library: `micro-frontend-adapter`, the Dutch contract the adapter offers the micro-frontend, and `family-ties`, the English contract of the microservice behind it.
+The reference implementation subscribes to both, so the condition in the test-suite row is met and the project has `testContract`.
+
+|2026-12-12
+|The micro-frontend's contract is Dutch in every name, its paths, parameters, schemas and members, so its paths are not the microservice's: `/v1/familiebanden/...` for `/v1/familyties/...`.
+Values pass unchanged, such as the kind of a relationship.
+
+|2026-12-12
+|The micro-frontend receives every error the microservice answers as Problem Details, with one problem type per status, each a shared fragment in `components/common/`; the adapter takes the status from the microservice's HTTP status, not from its body.
+Not Found, Conflict, Bad Gateway and Gateway Timeout are new shared problem types.
+
+|2026-12-12
+|The micro-frontend's contract leaves out the microservice's health endpoint, which the source's contract declared, and the `Location` header the microservice answers to an added person, which names a microservice path that no operation reads.
+
+|2026-12-12
+|The micro-frontend's contract declares the `id` the microservice returns on persons and relationships, which the source's contract left out although its transformer passed it on.
+
+|2026-12-12
+|The two contracts declare an outer and an inner domain: `https://api.example.com` for the adapter, as the API gateway exposes it, and `https://familyties.example.local` for the microservice, which only its adapter calls, each with its local address as an internal server.
+
+|2026-12-12
+|The `family-ties` contract describes the microservice as the source repository implements it at commit `67e0d7c`, not as the source's `ms-api.yaml` describes it, as the two differ.
+Identifiers are UUIDs, not 64-bit integers; an added relationship is answered with the identifiers of its two persons and its type in upper case; and errors come in two bodies, the exception handler's `timestamp`, `message` and `path` for invalid requests, missing resources and conflicts, and Spring Boot's default body for every other error.
+The micro-frontend's contract follows: its identifiers are UUIDs, its added relationship carries the two persons' identifiers, and it declares no `422`, which the microservice never answers.
+
+|2026-12-12
+|Both contracts declare `409 Conflict` for adding a person or a relationship that already exists, or a relationship that breaks one of the microservice's limits, as the microservice answers it.
+
+|2026-12-13
+|The pass-through keeps the source's names where they fit this repository's shapes: the inbound port `HandleRequestUseCase` with `HandleRequestCommand` and the sealed `HandleRequestResult`, whose records are `Answered` and `Unreachable`; the domain model's `ProxiedRequest` and `ProxiedResponse`; the domain service `HandleRequestService`; and the outbound port `Microservice`, which answers a sealed `MicroserviceAnswer` (MFA-SRC-006).
+The adapters are `MicroFrontendController` with `AdapterProblems`, and `MicroserviceRestClient`; the timeout and the translation add records to the sealed types.
+
+|2026-12-13
+|The header allow list is domain model, `HeaderAllowList`, which the domain service applies in both directions: a request carries `Content-Type` and `Accept`, a response `Content-Type`, and the adapters copy every header in and out unchanged (MFA-SRC-007).
+
+|2026-12-13
+|The controller accepts `/v1/familiebanden` and everything under it, whatever the method, so a request outside the contract never reaches the microservice; routing narrows this to the contract's operations.
+
+|2026-12-13
+|The pass-through brings the component tests, against a microservice in WireMock, and the first Cucumber feature; the feature checks statuses and headers, not bodies, because the translation turns the microservice's errors into Problem Details.
+
+|2026-12-13
+|The Architecture Validator's built-in rules forbid the configuration from knowing an adapter, and the Spring rule pack forbids anything outside the configuration from depending on a `@ConfigurationProperties` class.
+So the configuration reads `MicroserviceProperties` and offers a `RestClient` bean at the microservice's base URL, which leaves the encoded paths it is given as they are, and `MicroserviceRestClient` is a component that takes it; neither rule is disabled.
+
+|2026-12-13
+|A request that matches no operation is answered by the adapter itself, without asking the microservice: `404` with the not-found problem for a path the contract does not have, and `405` with the new method-not-allowed problem and an `Allow` header for a path that does not offer the request's method.
+The micro-frontend's contract declares `405` on every operation, the one place OpenAPI can declare it, which also keeps its problem type reachable; the target stays at version 0.0.1, as it has not been on `main` yet.
+
+|2026-12-13
+|The routes are code, `FamilyTiesRoutes` in the domain model, beside the per-operation translation they go with, rather than configuration; the `RoutingStrategy` extension point has one implementation, `PathTemplateRoutingStrategy`, which matches a method and a path template, as the source's prefix mapping cannot route `/relaties/{soort}/achternamen/{achternaam}` (MFA-SRC-008).
+
+|2026-12-13
+|A route renames the query parameters its operation declares, with their values unchanged, and drops any other, as the header allow list does.
+
+|2026-12-13
+|The adapter subscribes to both contracts with the API-Only Subscriber, the micro-frontend's as the contract it implements and the microservice's as one it calls, and OpenAPI Generator generates the models of both, with Jackson 3 and Bean Validation, into the translation adapter's `familiebanden` and `familyties` packages, so that no adapter depends on another.
+Each operation's translator reads the micro-frontend's model, which a member the contract does not declare fails, validates it and maps it onto the microservice's, and the reverse for a response; query and path parameters are checked by hand, per operation.
+A library that validates HTTP traffic against an OpenAPI 3.1 document showed no clear support for it, so none is used.
+Generated code is excluded from coverage and mutation testing, as in Domain Validation.
+
+|2026-12-13
+|The translation is built in three slices: the subscription and the generated models; the contract-only validation; and the translation of the bodies, with the microservice's errors as Problem Details.
+
+|2026-12-13
+|The adapter itself answers `406` for a request whose `Accept` admits neither JSON nor Problem Details, and `415` for a body that is not `application/json`, with the contract's problem types and an `Accept` header naming what it does take; `415` is found before `406`, and neither request reaches the microservice.
+
+|2026-12-13
+|The adapter checks every routed request against its contract before it forwards it, through the `RequestValidator` outbound port, whose one implementation, `FamilyTiesContractValidator`, checks the contract and nothing else: whether a person exists or a relationship makes sense stays the microservice's to decide (MFA-SRC-005).
+A request that breaks the contract is answered `400` with the invalid-request problem, whose `errors` name each violation and where it is, as a JSON Pointer into the body or as the name of a parameter.
+The Bean Validation messages are in English whatever the machine's locale, as the contract's are, and a parameter that is not validly percent-encoded is a violation of its own.
+
+|2026-12-13
+|The adapter reads the microservice's successful answers as a tolerant reader: a member the family-ties contract does not declare is left out, but a member it requires must be there and keep its constraints, checked with Bean Validation on the generated models.
+An answer that does not is answered `502` with the bad-gateway problem, so the micro-frontend never receives a body that breaks its own contract, while the microservice can add members without breaking the adapter.
+
+|2026-12-13
+|An error of the microservice, from `400`, keeps its status and becomes the problem the micro-frontend's contract declares for that status, one type per status whatever the operation: invalid-request, not-found, conflict, unsupported-media-type and internal-server-error for `400`, `404`, `409`, `415` and `500`.
+A status the contract declares no type for keeps its status, with the generic `about:blank` problem.
+
+|2026-12-13
+|The detail of a problem for the microservice's error is the microservice's own message below `500`, read from either of its two error bodies, and a fixed text when it has none, such as the bodiless `404`; from `500` it is always a fixed text, so that nothing of the microservice's insides reaches the micro-frontend.
+
+|2026-12-13
+|Every problem the adapter answers carries `Cache-Control: no-store`, as in Domain Validation: some error statuses, such as `404` and `405`, may be cached by default, and a cached `404` would hide a person added since, while the bodies can name persons.
+The micro-frontend's contract declares the header on every problem response; the target stays at version 0.0.1, as it has not been on `main` yet, and its entry in `apionly.lock` was deleted to re-lock it deliberately.
+
+|2026-12-13
+|The adapter's own settings bound the wait for the microservice: `connect-timeout`, 1 second by default, and `timeout`, 5 seconds by default, the whole wait for the answer, connecting included, both beside `base-url`.
+They are two settings because the JDK HTTP client's response timeout counts from the start of the request, so one limit for both would race, and a microservice that never accepts the connection would be answered `502` one time and `504` the next; the settings refuse a `connect-timeout` that is not shorter than `timeout`.
+A connection not made in time is a microservice that cannot be reached, `502`; an answer that does not come in time is `504`, with the gateway-timeout problem.
+
+|2026-12-13
+|What fails unexpectedly is answered `500` with the internal-server-error problem, which says nothing of what failed, and is logged once, as Domain Validation does.
+`AdapterProblemHandler` does this and has every problem not stored; it takes the place of the handler Spring Boot registers for Problem Details, so `spring.mvc.problemdetails.enabled` is no longer set.
+
+|2026-12-13
+|The contract tests are generated by the API-Only TranscriberJ 0.21.2 with its Spring REST Docs emitter 0.5.2 from the micro-frontend's contract, as in Domain Validation, and run in a `testContract` suite against the adapter on a random port, with the microservice in WireMock to give each case the answer it needs.
+They derive 67 cases: 6 successes, 3 unknown paths, 5 unacceptable `Accept` headers, 2 unsupported media types and 51 invalid requests, one for each constraint that can be broken on its own.
+The 23 declared responses they do not cover depend on how the microservice behaves, such as a `404` for a person that does not exist, a `409` or a `500`; the unit, component and system tests cover them.
+The TranscriberJ has no generation rule yet for the `Cache-Control` header component and reports it as undecided; the unit and system tests check the header.
+Running the generated tests found that the adapter titled the invalid-request problem `Bad Request`, where the contract fixes `Invalid Request`; that was fixed.
+
+|2026-12-13
+|Every test server, WireMock and the adapter itself, listens on `127.0.0.1` only, and every test calls it there.
+With parallel Gradle, PIT runs the unit tests beside the component tests, and on macOS a server on `127.0.0.1` and one on every address can share a port number, so a test that called `localhost` was once answered by the other test's server.
+
+|2026-12-13
+|The work is verified against the brief on a fresh clone with no build cache, and recorded in link:verification-report-micro-frontend-adapter.adoc[a verification report of its own →], beside Domain Validation's, which stays as it is.
+
+|2026-12-13
+|The review index links each finding of the review of the source to the one pull request that adds the pattern, in a commit on the same branch once that pull request is open and before it is merged.
+
+|2026-12-13
+|The source repository gets no pointer to this repository: it stays exactly as it is, and only this repository links to it (the brief's decision point on a pointer from the source repository).
+
+|2026-12-13
+|The pattern document is the Substack article as the maintainer supplied it, converted to AsciiDoc with one sentence per line and committed as received; every change it needs is then proposed as a diff for approval, as for Domain Validation's.
+It keeps the story under _Business context_ and leaves out only the lines addressed to Substack readers; the title and the heading levels are the conversion's, as the supplied text had none.
+
+|2026-12-13
+|The pattern document links the whitepaper to its Zenodo record, link:https://zenodo.org/records/19827976[19827976 ↗], the framework to its GitHub repository, this repository to its README and the Domain Validation pattern to its document here.
+Its images are to come from the maintainer as files beside it; until then, each waits as a comment with its caption, the three cost tables included.
+
+|2026-12-13
+|Three approved edits to the pattern document, one commit each: five typos; the pattern does _not_ prescribe which team owns the adapter, as the sentences after it say; and the example section says that the reference implementation here translates between a Dutch micro-frontend and an English microservice and is derived from the framework's payload-shaping example, without the framework, while the configuration it shows stays the framework's.
+The sentences on whether Architectural Debt is proportionally more expensive stay as written.
+A fourth edit names the framework's repository where the example section's "`that repository`" had become ambiguous.
+
+|2026-12-13
+|The pattern document's illustrations are in `patterns/micro-frontend-adapter/images/`, each under its caption and with a text alternative; the maintainer supplied them as PNG, and they are stored as JPEG at quality 85 and full size, about 5 MB instead of 25, as they stay in the history for good.
+The six diagrams, the cost tables among them, stay PNG, as they are small and sharpest so; the Frontend Anti-Corruption Layer diagram, which had no caption in the text, stands before the illustration of three channels in its section.
 |===

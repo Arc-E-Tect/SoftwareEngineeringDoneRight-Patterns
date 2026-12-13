@@ -1,0 +1,7 @@
+summary: The path does not offer the method.
+value:
+  type: https://api.example.com/problems/method-not-allowed
+  title: Method Not Allowed
+  status: 405
+  detail: This path does not offer PUT.
+  instance: /v1/familiebanden/achternamen/Smit

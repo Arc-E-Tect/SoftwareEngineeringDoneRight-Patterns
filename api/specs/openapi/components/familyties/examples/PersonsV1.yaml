@@ -1,0 +1,8 @@
+summary: The persons called Smit.
+value:
+  - id: 3f2c8a4e-6b1d-4c7a-9e5f-2a8b7c6d5e41
+    firstName: Jan
+    lastName: Smit
+  - id: 7a9d1e3b-2c4f-4b6a-8d0e-5f1a3b2c4d62
+    firstName: Marie
+    lastName: Smit

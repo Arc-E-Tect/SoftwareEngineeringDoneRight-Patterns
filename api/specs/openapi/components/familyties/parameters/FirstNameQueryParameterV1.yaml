@@ -1,0 +1,8 @@
+name: firstname
+in: query
+required: true
+description: The first name of the person to delete.
+schema:
+  type: string
+  pattern: "^[a-zA-Z0-9\\s'-]+$"
+example: Jan

@@ -1,0 +1,44 @@
+title: Default Error
+description: Spring Boot's default error body, which the service answers with for every error its exception handler does not handle.
+type: object
+required:
+  - timestamp
+  - status
+  - error
+  - path
+properties:
+  timestamp:
+    title: Timestamp
+    description: When the error occurred.
+    type: string
+    format: date-time
+    minLength: 1
+    examples:
+      - '2026-12-13T10:15:30Z'
+  status:
+    title: Status
+    description: The HTTP status code.
+    type: integer
+    examples:
+      - 500
+  error:
+    title: Error
+    description: The HTTP status code's reason phrase.
+    type: string
+    minLength: 1
+    examples:
+      - Internal Server Error
+  message:
+    title: Message
+    description: What went wrong; the service always includes it.
+    type: string
+    minLength: 1
+    examples:
+      - No enum constant RelationshipType.FRIEND
+  path:
+    title: Path
+    description: The path of the request that failed.
+    type: string
+    minLength: 1
+    examples:
+      - /v1/familyties/relationships

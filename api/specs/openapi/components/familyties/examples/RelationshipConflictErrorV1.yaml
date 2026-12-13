@@ -1,0 +1,5 @@
+summary: The relationship already exists.
+value:
+  timestamp: '2026-12-13T10:15:30Z'
+  message: 'Relationship already exists'
+  path: /v1/familyties/relationships

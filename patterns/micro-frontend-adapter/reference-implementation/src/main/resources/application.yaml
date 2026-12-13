@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: family-ties-mfa
+
+familyties:
+  mfa:
+    # The family-ties microservice, on the local address its contract declares.
+    microservice:
+      base-url: http://localhost:8081
+      # How long the adapter waits to connect to it, and for its answer, connecting included.
+      connect-timeout: 1s
+      timeout: 5s

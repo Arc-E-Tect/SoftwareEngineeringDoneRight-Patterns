@@ -50,6 +50,9 @@ Every pattern has a document that describes it, and a reference implementation t
 
 |link:patterns/domain-validation-api/README.adoc[Domain Validation API →]
 |Exposes business-rule validations from the bounded context that owns the rules, as one typed operation per validation, with a shared result envelope, a three-valued outcome and asynchronous execution.
+
+|link:patterns/micro-frontend-adapter/README.adoc[Micro-Frontend Adapter →]
+|The boundary between one micro-frontend and its one microservice: an adapter that translates between their contracts and applies no domain logic; together, the adapters form the Frontend Anti-Corruption Layer.
 |===
 
 link:patterns/README.adoc[The patterns index →] lists every pattern with its document and its reference implementation.
@@ -70,6 +73,10 @@ Every project builds, tests and runs on its own.
 |link:patterns/domain-validation-api/validation-execution/README.adoc[`validation-execution` →]
 |Domain Validation API
 |The reusable asynchronous execution of validations, as a Spring Boot starter.
+
+|link:patterns/micro-frontend-adapter/reference-implementation/README.adoc[`micro-frontend-adapter-reference-implementation` →]
+|Micro-Frontend Adapter
+|The adapter between the family-ties micro-frontend and microservice, translating between their Dutch and English contracts, in Spring Boot, following Hexagonal Architecture.
 
 |link:api/README.adoc[`api` →]
 |Every pattern

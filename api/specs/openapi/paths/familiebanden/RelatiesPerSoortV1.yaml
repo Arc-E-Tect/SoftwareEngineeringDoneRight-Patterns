@@ -1,0 +1,112 @@
+get:
+  security: []
+  tags:
+    - Relaties
+  operationId: zoekRelaties
+  summary: Find the persons related to a last name by a kind of relationship.
+  description: >-
+    Forwarded as `GET /v1/familyties/relationships/{type}/lastnames/{lastName}`.
+  parameters:
+    - $ref: '../../components/familiebanden/parameters/SoortPadParameterV1.yaml'
+    - $ref: '../../components/familiebanden/parameters/AchternaamPadParameterV1.yaml'
+  responses:
+    '200':
+      description: The related persons.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../../components/familiebanden/schemas/PersoonV1.yaml'
+          examples:
+            PersonenV1:
+              $ref: '../../components/familiebanden/examples/PersonenV1.yaml'
+    '400':
+      description: The request breaks the contract.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/InvalidRequestProblemV1.yaml'
+          examples:
+            OngeldigVerzoekProbleemV1:
+              $ref: '../../components/familiebanden/examples/OngeldigVerzoekProbleemV1.yaml'
+    '404':
+      description: No person has this last name, or none is related this way.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/NotFoundProblemV1.yaml'
+          examples:
+            NietGevondenProbleemV1:
+              $ref: '../../components/familiebanden/examples/NietGevondenProbleemV1.yaml'
+    '405':
+      description: The path does not offer the request's method; `Allow` names the methods it does.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
+        Allow:
+          description: The methods this path offers.
+          schema:
+            type: string
+          example: GET
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/MethodNotAllowedProblemV1.yaml'
+          examples:
+            NietToegestaneMethodeProbleemV1:
+              $ref: '../../components/familiebanden/examples/NietToegestaneMethodeProbleemV1.yaml'
+    '406':
+      description: The request's `Accept` header admits neither `application/json` nor `application/problem+json`.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/NotAcceptableProblemV1.yaml'
+          examples:
+            NietAcceptabelProbleemV1:
+              $ref: '../../components/familiebanden/examples/NietAcceptabelProbleemV1.yaml'
+    '500':
+      description: The microservice failed unexpectedly.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/InternalServerProblemV1.yaml'
+          examples:
+            InterneFoutProbleemV1:
+              $ref: '../../components/familiebanden/examples/InterneFoutProbleemV1.yaml'
+    '502':
+      description: The microservice could not be reached, or answered something the adapter cannot translate.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/BadGatewayProblemV1.yaml'
+          examples:
+            SlechteGatewayProbleemV1:
+              $ref: '../../components/familiebanden/examples/SlechteGatewayProbleemV1.yaml'
+    '504':
+      description: The microservice did not answer in time.
+      headers:
+        Cache-Control:
+          $ref: '../../components/familiebanden/headers/CacheControlHeaderV1.yaml'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/common/responses/errors/GatewayTimeoutProblemV1.yaml'
+          examples:
+            GatewayTimeoutProbleemV1:
+              $ref: '../../components/familiebanden/examples/GatewayTimeoutProbleemV1.yaml'
