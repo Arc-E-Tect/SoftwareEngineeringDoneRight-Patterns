@@ -820,4 +820,8 @@ It keeps the story under _Business context_ and leaves out only the lines addres
 |2026-12-13
 |The pattern document links the whitepaper to its Zenodo record, link:https://zenodo.org/records/19827976[19827976 ↗], the framework to its GitHub repository, this repository to its README and the Domain Validation pattern to its document here.
 Its images are to come from the maintainer as files beside it; until then, each waits as a comment with its caption, the three cost tables included.
+
+|2026-12-13
+|Three approved edits to the pattern document, one commit each: five typos; the pattern does _not_ prescribe which team owns the adapter, as the sentences after it say; and the example section says that the reference implementation here translates between a Dutch micro-frontend and an English microservice and is derived from the framework's payload-shaping example, without the framework, while the configuration it shows stays the framework's.
+The sentences on whether Architectural Debt is proportionally more expensive stay as written.
 |===
