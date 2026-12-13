@@ -799,4 +799,17 @@ They derive 67 cases: 6 successes, 3 unknown paths, 5 unacceptable `Accept` head
 The 23 declared responses they do not cover depend on how the microservice behaves, such as a `404` for a person that does not exist, a `409` or a `500`; the unit, component and system tests cover them.
 The TranscriberJ has no generation rule yet for the `Cache-Control` header component and reports it as undecided; the unit and system tests check the header.
 Running the generated tests found that the adapter titled the invalid-request problem `Bad Request`, where the contract fixes `Invalid Request`; that was fixed.
+
+|2026-12-13
+|Every test server, WireMock and the adapter itself, listens on `127.0.0.1` only, and every test calls it there.
+With parallel Gradle, PIT runs the unit tests beside the component tests, and on macOS a server on `127.0.0.1` and one on every address can share a port number, so a test that called `localhost` was once answered by the other test's server.
+
+|2026-12-13
+|The work is verified against the brief on a fresh clone with no build cache, and recorded in link:verification-report-micro-frontend-adapter.adoc[a verification report of its own →], beside Domain Validation's, which stays as it is.
+
+|2026-12-13
+|The review index links each finding of the review of the source to the one pull request that adds the pattern, in a commit on the same branch once that pull request is open and before it is merged.
+
+|2026-12-13
+|The source repository gets no pointer to this repository: it stays exactly as it is, and only this repository links to it (the brief's decision point on a pointer from the source repository).
 |===
