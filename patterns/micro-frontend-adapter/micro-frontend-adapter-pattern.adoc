@@ -682,7 +682,7 @@ That is exactly when you have the least time to deal with it.
 
 ==== Who owns the MFA?
 
-The pattern does prescribe which team owns the MFA.
+The pattern does not prescribe which team owns the MFA.
 Vertical, domain-aligned teams aren't necessary.
 Separate frontend and backend teams work fine.
 The MFA keeps it flexible because it insulates the frontend from the backend.
