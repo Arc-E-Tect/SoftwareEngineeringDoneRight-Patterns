@@ -825,4 +825,7 @@ Its images are to come from the maintainer as files beside it; until then, each 
 |Three approved edits to the pattern document, one commit each: five typos; the pattern does _not_ prescribe which team owns the adapter, as the sentences after it say; and the example section says that the reference implementation here translates between a Dutch micro-frontend and an English microservice and is derived from the framework's payload-shaping example, without the framework, while the configuration it shows stays the framework's.
 The sentences on whether Architectural Debt is proportionally more expensive stay as written.
 A fourth edit names the framework's repository where the example section's "`that repository`" had become ambiguous.
+
+|2026-12-13
+|The pattern document's illustrations are in `patterns/micro-frontend-adapter/images/`, each under its caption and with a text alternative; the maintainer supplied them as PNG, and they are stored as JPEG at quality 85 and full size, about 5 MB instead of 25, as they stay in the history for good.
 |===

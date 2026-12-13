@@ -27,7 +27,8 @@ If you want to know why I care and how to build one, read on.
 
 _As the story goes…_
 
-// Image to come: The meeting starts when the pipeline passes.
+.The meeting starts when the pipeline passes.
+image::images/meeting-starts-when-pipeline-passes.jpg[A woman at a long table with papers, a pen in her hand, looks out of the window at steam locomotives in a yard, beside a wall clock.]
 
 Marloes sat at her desk, keeping an eye on one of her displays.
 The Teams meeting started 20 minutes ago; 15 minutes ago, she started replying to emails because nobody was on the call.
@@ -91,7 +92,8 @@ Correct?`"
 
 "`But I also see that the running time of the release pipeline is growing almost exponentially.`"
 
-// Image to come: The crews are steady. The queue is not.
+.The crews are steady. The queue is not.
+image::images/crews-steady-queue-not.jpg[A man in a waistcoat points at a chart whose line rises steeply, while a woman watches with her arms folded and a worker looks in from the doorway.]
 
 "`Yes, that's the problem, because we're not adding more features exponentially to the system,`" Jonno finished.
 
@@ -163,7 +165,8 @@ Every team updates the BFF as part of their responsibility to release new featur
 It's turning the test cycle into a nightmare, but even worse, merging one team's changes into the release branch while that branch is being verified in the pipeline, three other teams are also trying to merge their changes into the BFF release.
 And because the version of the BFF is tightly coupled with the version of a micro-frontend because it's supporting that micro-frontend version, we need to orchestrate the pipelines of the micro-frontends with the BFF pipeline, and…`"
 
-// Image to come: Every train in the country passes through here. What could possibly go wrong?
+.Every train in the country passes through here. What could possibly go wrong?
+image::images/every-train-passes-through-here.jpg[A signalman leans into a long row of levers in a signal box, with many steam trains on the tracks outside.]
 
 "`Whoa, Remy, I get it.
 Well, I actually lost you after your second sentence,`" Marloes interrupts.
@@ -311,7 +314,8 @@ ____
 Accumulation of complexity in a BFF is so common it has its own name: BFF bloat.
 ____
 
-// Image to come: Every crew bolts its part onto the same machine. Nobody remembers what it was built to do.
+.Every crew bolts its part onto the same machine. Nobody remembers what it was built to do.
+image::images/every-crew-bolts-its-part.jpg[Workers queue with pipes and valves to bolt onto a huge machine covered in gauges, while a man in a suit scratches his head.]
 
 === Principles
 
@@ -359,7 +363,8 @@ That last rule is what keeps the pattern from turning into a BFF.
 The MFA can't aggregate, because it has nothing to aggregate.
 Exactly one service sits on the other side.
 
-// Image to come: One coupling, one engine, one carriage. Nothing else to hold on to.
+.One coupling, one engine, one carriage. Nothing else to hold on to.
+image::images/one-coupling.jpg[A railwayman kneels between a locomotive and a carriage, joining them with a single coupling.]
 
 ==== What the MFA does
 
@@ -407,7 +412,8 @@ Each MFA does exactly that for its own bounded context, insulating the micro-fro
 Combined, all MFAs within an application form what I call the Frontend ACL.
 The Frontend ACL is therefore a layer that prevents backend details from leaking into the frontend.
 
-// Image to come: Three channels, three adapters, one service. Each channel can move at its own pace.
+.Three channels, three adapters, one service. Each channel can move at its own pace.
+image::images/three-channels-three-adapters.jpg[Engineers and workers around a drawing table with a blueprint of three boxes connected to three hexagons, all leading to one box with a gear.]
 
 This is also how the pattern supports multiple channels.
 Web, mobile, and agentic frontends each get their own MFA, all talking to the same microservice.
@@ -584,7 +590,8 @@ ____
 A microservice is allowed to break only when the Frontend ACL can fully shield everything upstream.
 ____
 
-// Image to come: The track changes gauge at the border. The passengers never notice.
+.The track changes gauge at the border. The passengers never notice.
+image::images/track-changes-gauge.jpg[Workers roll new bogies under a lifted carriage while the passengers inside keep reading their newspapers.]
 
 === Consequences
 
@@ -637,7 +644,8 @@ But when your organization is already adopting automated processes, it becomes a
 Every MFA has the same shape, ports, concerns, and the same configuration surface.
 This means that you only need to automate provisioning, certificates, pipelines, and monitoring for your first MFA, and all following MFAs follow suit.
 
-// Image to come: The first one pays for the jig. Every one after that is rinse and repeat.
+.The first one pays for the jig. Every one after that is rinse and repeat.
+image::images/first-one-pays-for-the-jig.jpg[A young worker machines a coupling in a jig while an older worker holds up another, beside a row of identical couplings.]
 
 A BFF, on the other hand, is a moving target: every release adds logic and integrations, so the automation around it has to keep up with a shape that keeps changing.
 Moreover, in most cases, it won't be feasible to develop a standardized automated process for every BFF in your landscape, because they will all differ in shape, ports, and concerns, and won't share the same configuration surface.
@@ -679,7 +687,8 @@ In my experience, it is not proportionally more expensive.
 A bigger concern is that Architectural Debt, unlike Technical Debt, which surfaces at code reviews, shows up when a big new requirement arrives: a regulatory mandate, a new channel, a new killer feature.
 That is exactly when you have the least time to deal with it.
 
-// Image to come: Architectural debt waits for the day the new engine arrives.
+.Architectural debt waits for the day the new engine arrives.
+image::images/new-engine-arrives.jpg[Workers measure a large new locomotive on a turntable that looks too small for it, while men in suits and a crowd look on.]
 
 ==== Who owns the MFA?
 
