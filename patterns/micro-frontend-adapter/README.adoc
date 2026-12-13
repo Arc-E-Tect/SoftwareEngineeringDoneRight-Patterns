@@ -12,6 +12,8 @@ Each micro-frontend has exactly one adapter, each adapter serves exactly one mic
 The adapter handles boundary concerns only, translating between the two contracts and keeping the micro-frontend's contract stable; it applies no domain logic, aggregates nothing and builds no view models.
 Together, the adapters form the Frontend Anti-Corruption Layer.
 
+link:micro-frontend-adapter-pattern.adoc[The pattern document →] describes the pattern in full: the story behind it, its context, problem and principles, the solution with its 1:1:1 rule, an implementation, its consequences, the alternatives it rejects and related patterns.
+
 This pattern's reference implementation shows the pattern with one adapter; link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[the Micro-Frontend Adapter framework ↗] shows how to make an adapter reusable across many, with its examples.
 
 == Reference implementation

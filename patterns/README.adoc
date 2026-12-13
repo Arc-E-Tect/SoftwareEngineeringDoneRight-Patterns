@@ -28,7 +28,7 @@ Every pattern has its own folder, with a `README.adoc` that introduces it, the p
 |link:domain-validation-api/reference-implementation/README.adoc[`reference-implementation` →], with link:domain-validation-api/validation-execution/README.adoc[`validation-execution` →]
 
 |link:micro-frontend-adapter/README.adoc[Micro-Frontend Adapter →]
-|To follow
+|link:micro-frontend-adapter/micro-frontend-adapter-pattern.adoc[`micro-frontend-adapter-pattern.adoc` →]
 |link:micro-frontend-adapter/reference-implementation/README.adoc[`reference-implementation` →]
 |===
 

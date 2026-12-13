@@ -812,4 +812,12 @@ With parallel Gradle, PIT runs the unit tests beside the component tests, and on
 
 |2026-12-13
 |The source repository gets no pointer to this repository: it stays exactly as it is, and only this repository links to it (the brief's decision point on a pointer from the source repository).
+
+|2026-12-13
+|The pattern document is the Substack article as the maintainer supplied it, converted to AsciiDoc with one sentence per line and committed as received; every change it needs is then proposed as a diff for approval, as for Domain Validation's.
+It keeps the story under _Business context_ and leaves out only the lines addressed to Substack readers; the title and the heading levels are the conversion's, as the supplied text had none.
+
+|2026-12-13
+|The pattern document links the whitepaper to its Zenodo record, link:https://zenodo.org/records/19827976[19827976 ↗], the framework to its GitHub repository, this repository to its README and the Domain Validation pattern to its document here.
+Its images are to come from the maintainer as files beside it; until then, each waits as a comment with its caption, the three cost tables included.
 |===
