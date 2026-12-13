@@ -58,9 +58,9 @@ Commit `8801303` binds every test server to `127.0.0.1` and calls it there; six 
 |Both READMEs say that this project shows the pattern and link:https://github.com/Arc-E-Tect/sedr-micro-frontend-adapter-framework[`sedr-micro-frontend-adapter-framework` ↗] shows how to make it reusable; the reference implementation's README names commit `67e0d7c790adfdc0e41ef223e5537b154617f260`.
 
 |The code review report, the review index and the decision log are up to date
-|Met, except the review index's links
+|Met
 |link:code-review/code-review-mfa-source-2026-12-12.adoc[The review of the source →], link:code-review/README.adoc[the review index →] and link:decision-log.adoc[the decision log →]'s _Micro-Frontend Adapter_ section.
-The index links each finding to the pull request that addresses it once that pull request is open; see <<open,Open §>>.
+The index links each finding to the pull request that addresses it, link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Patterns/pull/26[#26 ↗].
 
 |The root and patterns indexes list the new pattern
 |Met
@@ -163,9 +163,6 @@ The 23 declared responses that depend on how the microservice behaves are covere
 [cols="2,3",options="header"]
 |===
 |Item |What it waits for
-
-|The review index's links
-|The pull request that adds the pattern: once it is open, a commit on the same branch links each finding of the review of the source to it, before it is merged.
 
 |The seed tag
 |The merge: the reference implementation's first tag is set on `main` after it.
