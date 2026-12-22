@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Wires the core of the name-iban-match validation: the domain service behind its use case, with
  * the rule and the supported countries, over whichever adapter implements the outbound port.
- * The adapters are Spring components of their own, which the core does not know.
+ * The core does not know its adapters.
  */
 @Configuration(proxyBeanMethods = false)
 public class NameIbanMatchConfiguration {
