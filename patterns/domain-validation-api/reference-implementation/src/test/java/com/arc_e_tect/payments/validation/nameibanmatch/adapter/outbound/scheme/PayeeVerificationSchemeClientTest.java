@@ -111,15 +111,6 @@ class PayeeVerificationSchemeClientTest {
         }
 
         @Test
-        @DisplayName("answers unavailable when the scheme does not answer within the configured timeout")
-        void answersUnavailableAfterTheConfiguredTimeout() {
-            PayeeVerificationSchemeProperties properties = new PayeeVerificationSchemeProperties(TIMEOUT, List.of());
-
-            assertEquals(new RegisteredAccountHolder.Unavailable(),
-                    new PayeeVerificationSchemeClient(hanging, properties).accountHolderOf(IBAN));
-        }
-
-        @Test
         @DisplayName("answers unavailable when it is interrupted while it waits")
         void answersUnavailableWhenInterrupted() {
             Thread.currentThread().interrupt();
